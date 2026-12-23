@@ -730,7 +730,7 @@ function jumpToRoom(id){
  if(mode!=='walk')setMode('walk');
  applyRoomStop(id);
 }
-function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
+function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
 function addCustomWall(){
  if(view!=='inside'||!wallGroup){toast('Выбери интерьер и этаж');return}
  const x=THREE.MathUtils.clamp(Math.round(camera.position.x*2)/2,-4.8,4.8);
@@ -786,9 +786,9 @@ host.addEventListener('click',()=>{if(mode==='walk'&&!isTouch&&!locked)renderer.
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
 document.addEventListener('mousemove',e=>{if(mode!=='walk'||!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ')});
 $$('#mobilePad button').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();moveKeys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>moveKeys[k]=false))});
-$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-$$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;$$('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';if(view==='outside')renderExterior();else renderLevel();persist()});
-$$('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);$$('[data-level]').forEach(x=>x.classList.toggle('active',x===b));renderLevel();scheduleSave()});
+$$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$$$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;$$$('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';if(view==='outside')renderExterior();else renderLevel();persist()});
+$$$('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);$$$('[data-level]').forEach(x=>x.classList.toggle('active',x===b));renderLevel();scheduleSave()});
 
 function refreshFacadeGeometry(){
  const pos=camera.position.clone(),quat=camera.quaternion.clone(),up=camera.up.clone();
@@ -845,8 +845,8 @@ async function loadProjectData(d){
  }
  if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);if(d.lightingSettings)Object.assign(lightingSettings,d.lightingSettings);applyLighting();
  if(d.walls)wallOverrides=d.walls;if(d.customWalls)customWalls=d.customWalls;level=Number(d.level||0);view=d.view==='outside'?'outside':'inside';
- $('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));
- $('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';
+ $$('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));
+ $$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';
  if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}if(view==='outside')renderExterior();else renderLevel();persist();toast('Проект импортирован');
 }
 $('#importFile').onchange=async e=>{
