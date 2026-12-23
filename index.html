@@ -75,7 +75,7 @@
   <div id="inspectorEmpty">Нажми на мебель. Можно перемещать предметы прямо в 3D, менять размер, поворот и цвет. Изменения автоматически сохраняются в браузере.</div>
   <div id="selectedInfo" hidden><div id="selectedTitle"></div><span class="pill" id="selectedType"></span>
    <div class="field"><label>Цвет</label><input id="objectColor" type="color" value="#9b8064"></div>
-   <div class="field"><label>Размер</label><input id="objectScale" type="range" min=".55" max="1.8" step=".05" value="1"></div>
+   <div class="field"><label>Общий масштаб</label><input id="objectScale" type="range" min=".35" max="2.5" step=".05" value="1"></div><div class="field"><label>Ширина / X</label><input id="objectScaleX" type="range" min=".2" max="3" step=".05" value="1"></div><div class="field"><label>Высота / Y</label><input id="objectScaleY" type="range" min=".2" max="3" step=".05" value="1"></div><div class="field"><label>Глубина / Z</label><input id="objectScaleZ" type="range" min=".2" max="3" step=".05" value="1"></div>
    <div class="field"><label>Поворот</label><input id="objectRotation" type="range" min="0" max="6.28" step=".05" value="0"></div>
    <div class="field"><label>Положение X</label><input id="objectX" type="range" min="-6.5" max="6.5" step=".1" value="0"></div>
    <div class="field"><label>Положение Z</label><input id="objectZ" type="range" min="-5.2" max="5.2" step=".1" value="0"></div>
@@ -250,6 +250,38 @@ function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],
  ['bed',[-4.8,3.2,2.5],0,1],['desk',[-4.9,3.2,-2.7],0,1],['wardrobe',[-6,3.2,4.2],0,1],['bed',[4.8,3.2,-2.7],3.14,1],['desk',[4.5,3.2,3.7],3.14,1],['shelf',[1.4,3.2,3.7],0,1],
  ['sofa',[-4.8,-3.2,-2.5],0,2],['plant',[-6,-3.2,4.2],0,2],['shelf',[-4.7,-3.2,3.5],0,2]];
  for(const [t,p,r,l] of a)addItem(t,p,{rotation:r,level:l})}
+function addFloatingStairs(parent,base){
+ const g=new THREE.Group();parent.add(g);g.userData.kind='staircase';
+ const timber=M.darkWood,steel=M.metal,up=new THREE.Vector3(0,1,0);
+ function bar(a,b,r,material){
+  const dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
+  const m=geo(g,new THREE.CylinderGeometry(r,r,len,10),material,a.clone().add(b).multiplyScalar(.5).toArray());
+  m.quaternion.setFromUnitVectors(up,dir.normalize());return m;
+ }
+ const flights=[{x:-.64,z0:1.55,dir:-1,y0:0,side:-1},{x:.64,z0:-.93,dir:1,y0:1.6,side:1}];
+ for(const f of flights){
+  for(let i=0;i<9;i++){
+   const y=base+f.y0+(i+1)*.178,z=f.z0+f.dir*i*.31;
+   cube(g,timber,[f.x,y,z],[1.02,.105,.29]);
+   cube(g,steel,[f.x,y-.13,z],[.12,.12,.12]);
+  }
+  const p1=new THREE.Vector3(f.x,base+f.y0+.13,f.z0+.12);
+  const p2=new THREE.Vector3(f.x,base+f.y0+1.72,f.z0+f.dir*8*.31);
+  bar(p1,p2,.055,steel);
+  const handX=f.x+f.side*.5;
+  for(let i=0;i<=8;i++){
+   const y=base+f.y0+(i+1)*.178,z=f.z0+f.dir*i*.31;
+   bar(new THREE.Vector3(handX,y-.05,z),new THREE.Vector3(handX,y+.78,z),.025,steel);
+  }
+  const start=new THREE.Vector3(handX,base+f.y0+.88,f.z0);
+  const end=new THREE.Vector3(handX,base+f.y0+2.42,f.z0+f.dir*8*.31);
+  bar(start,end,.045,timber);
+ }
+ cube(g,timber,[0,base+1.64,-.93],[1.72,.13,1.15]);
+ for(let x=-.86;x<=.86;x+=.24)bar(new THREE.Vector3(x,base+1.7,-.35),new THREE.Vector3(x,base+2.55,-.35),.022,steel);
+ bar(new THREE.Vector3(-.9,base+2.55,-.35),new THREE.Vector3(.9,base+2.55,-.35),.045,timber);
+ return g;
+}
 function buildRoom(f){
  activeBase=f===0?0:f===1?3.2:-3.2;wallMeshes=[];architecture=[];wallGroup=group();floorGroup=group();
  floorSurface(floorGroup,0,0,15,12,M.floor,activeBase-.12);
@@ -267,6 +299,7 @@ function buildRoom(f){
   const water=new THREE.MeshPhysicalMaterial({color:0x78a9ad,metalness:.1,roughness:.12,transparent:true,opacity:.76});cube(wallGroup,water,[4.9,activeBase+.08,3.75],[3.2,.08,4.7]);
  }
  for(const cw of customWalls.filter(w=>w.level===f))makeWall(wallGroup,cw.x,cw.z,cw.w,cw.d,cw.h,M.wall,{id:cw.id,custom:true});
+ if(f===0||f===2)addFloatingStairs(wallGroup,activeBase);
  ceilingGroup=group();
  const ceiling=geo(ceilingGroup,new THREE.PlaneGeometry(15,12),new THREE.MeshStandardMaterial({map:tex.wall,color:0xe9e5dc,roughness:.94,side:THREE.DoubleSide}),[0,activeBase+3.08,0]);ceiling.rotation.x=-Math.PI/2;
  ceilingLights(ceilingGroup,activeBase);ceilingGroup.visible=mode==='walk';
@@ -298,7 +331,7 @@ function facade(){
  for(let x of [-5,0,5]){const l=new THREE.PointLight(0xffd9ab,25,8,2);l.position.set(x,2.8,6.2);g.add(l)}
  return g;
 }
-function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectZ').value=o.position.z}
+function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectScaleX').value=o.scale.x;$('#objectScaleY').value=o.scale.y;$('#objectScaleZ').value=o.scale.z;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectZ').value=o.position.z}
 function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:3,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
 function scheduleSave(){clearTimeout(saveTimer);$('#saveStatus').textContent='Сохранение…';saveTimer=setTimeout(persist,400)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
@@ -317,7 +350,10 @@ function selectDelete(){if(!selected)return;const isWall=selected.userData.kind=
 $('#deleteItem').onclick=selectDelete;
 $('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='wall'){toast('Перегородку можно перемещать, менять размер и скрывать');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
 $('#objectColor').oninput=e=>{if(selected){itemColor(selected,e.target.value);scheduleSave()}};
-$('#objectScale').oninput=e=>{if(selected){selected.scale.setScalar(+e.target.value);scheduleSave()}};
+$('#objectScale').oninput=e=>{if(selected){selected.scale.setScalar(+e.target.value);$('#objectScaleX').value=selected.scale.x;$('#objectScaleY').value=selected.scale.y;$('#objectScaleZ').value=selected.scale.z;scheduleSave()}};
+$('#objectScaleX').oninput=e=>{if(selected){selected.scale.x=+e.target.value;scheduleSave()}};
+$('#objectScaleY').oninput=e=>{if(selected){selected.scale.y=+e.target.value;scheduleSave()}};
+$('#objectScaleZ').oninput=e=>{if(selected){selected.scale.z=+e.target.value;scheduleSave()}};
 $('#objectRotation').oninput=e=>{if(selected){selected.rotation.y=+e.target.value;scheduleSave()}};
 $('#objectX').oninput=e=>{if(selected){selected.position.x=+e.target.value;scheduleSave()}};
 $('#objectZ').oninput=e=>{if(selected){selected.position.z=+e.target.value;scheduleSave()}};
