@@ -35,6 +35,18 @@ try {
   const desktopAssetStatus = await desktop.locator("#assetStatus").textContent();
   snapshots.push({ viewport: "desktop", assetStatus: desktopAssetStatus });
   await desktop.locator('[data-mode="walk"]').click();
+  const walkUi = await desktop.evaluate(() => {
+    const room = document.querySelector("#roomJump");
+    const walk = document.querySelector('[data-mode="walk"]');
+    return {
+      roomExists: !!room,
+      roomHidden: room?.hidden ?? null,
+      roomDisplay: room ? getComputedStyle(room).display : null,
+      walkActive: walk?.classList.contains("active") ?? false,
+    };
+  });
+  snapshots.push({ viewport: "desktop-walk-ui", ...walkUi });
+  await desktop.screenshot({ path: "artifacts/desktop-walk-ui.png" });
   await assertVisible(desktop, "#roomJump");
   await desktop.locator("#roomJump").selectOption("living");
   assert.equal(await desktop.locator("#roomJump").inputValue(), "living");
