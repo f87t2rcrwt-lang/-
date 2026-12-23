@@ -52,7 +52,7 @@
 <div id="workspace">
 <aside class="panel" id="left">
  <div class="panelHead"><strong>Конструктор дома</strong><span>Выбирай уровень, мебель и отделку</span></div>
- <div class="section"><h3>Этаж / зона</h3><div class="buttonGrid"><button class="toolbtn active" data-level="0">Первый этаж</button><button class="toolbtn" data-level="1">Второй этаж</button><button class="toolbtn" data-level="2">Подвал</button></div></div>
+ <div class="section"><h3>Габарит концепции</h3><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:0">Около 14,1 × 11,2 м по внешнему контуру · примерно 157 м² на этаж · около 314 м² над землёй. Подвал — отдельно.</p></div><div class="section"><h3>Этаж / зона</h3><div class="buttonGrid"><button class="toolbtn active" data-level="0">Первый этаж</button><button class="toolbtn" data-level="1">Второй этаж</button><button class="toolbtn" data-level="2">Подвал</button></div></div>
  <div class="section"><h3>Мебель и предметы</h3><div class="catalog">
  <button data-item="sofa"><b>Диван</b><span>Гостиная</span></button><button data-item="armchair"><b>Кресло</b><span>Отдых</span></button>
  <button data-item="bed"><b>Кровать</b><span>Спальня</span></button><button data-item="desk"><b>Рабочий стол</b><span>Кабинет</span></button>
@@ -100,6 +100,7 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const host=$('#canvasHost'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca8a7);scene.fog=new THREE.Fog(0x9ca8a7,35,85);
+const houseRoot=new THREE.Group();houseRoot.scale.set(.94,1,.93);scene.add(houseRoot);
 let camera=new THREE.PerspectiveCamera(62,1,.1,160);
 const perspectiveCamera=camera;
 const planCamera=new THREE.OrthographicCamera(-8,8,8,-8,.1,120);
@@ -188,8 +189,8 @@ let yaw=0,pitch=0,locked=false,orbit={target:new THREE.Vector3(0,1.2,0),radius:1
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),hitPoint=new THREE.Vector3();let activeBase=0;
 function cube(parent,mat,pos,size){const m=new THREE.Mesh(boxGeo,mat);m.position.set(...pos);m.scale.set(...size);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function geo(parent,g,mat,pos,scale){const m=new THREE.Mesh(g,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function group(){const g=new THREE.Group();scene.add(g);return g}
-function removeGroup(g){if(!g)return;scene.remove(g);g.traverse(o=>{if(o.geometry&&o.geometry!==boxGeo)o.geometry.dispose()})}
+function group(){const g=new THREE.Group();houseRoot.add(g);return g}
+function removeGroup(g){if(!g)return;houseRoot.remove(g);g.traverse(o=>{if(o.geometry&&o.geometry!==boxGeo)o.geometry.dispose()})}
 function makeWall(parent,x,z,w,d,h=3.05,mat=M.wall,opts={}){
  const id=opts.id||('L'+level+'W'+architecture.length);
  const root=new THREE.Group();root.position.set(x,activeBase+h/2,z);
@@ -316,7 +317,7 @@ async function addCustomGLB(blob,opts={}){
  root.rotation.y=opts.rotation||0;const rootScale=opts.scale3||(Array.isArray(opts.scale)?opts.scale:[opts.scale||1,opts.scale||1,opts.scale||1]);root.scale.set(...rootScale);
  root.userData={editable:true,id:opts.id||crypto.randomUUID(),assetId:opts.assetId||crypto.randomUUID(),type:'custom-glb',name:opts.name||'Моя 3D-модель',category:'Импортированная модель',level:opts.level??level,customColor:opts.color||null};
  if(opts.color)itemColor(root,opts.color);
- scene.add(root);furniture.push(root);return root;
+ houseRoot.add(root);furniture.push(root);return root;
 }
 const realisticAssets={
  sofa:{url:'https://cdn.mint.gg/owned-artifacts/58e53795ff358bf8a96751020a9ccd4b704246f42f0f102adbbe83a0c46e5b91',axis:'x',target:2.35},
@@ -341,7 +342,7 @@ function addItem(type,pos,opts={}){
  g.position.set(...pos);g.rotation.y=opts.rotation||0;const objectScale=opts.scale3||(Array.isArray(opts.scale)?opts.scale:[opts.scale||1,opts.scale||1,opts.scale||1]);g.scale.set(...objectScale);
  g.userData={editable:true,id:opts.id||crypto.randomUUID(),type,name:d[0],category:d[1],level:opts.level??level,customColor:opts.color||null,assetLoaded:false};
  if(opts.color)itemColor(g,opts.color);
- scene.add(g);furniture.push(g);
+ houseRoot.add(g);furniture.push(g);
  const asset=realisticAssets[type];
  if(asset)gltfLoader.load(asset.url,(result)=>{
   if(!scene.getObjectById(g.id))return;
@@ -583,7 +584,7 @@ swatches('#exteriorWoodSwatches',[{n:'Натур.',c:'#9b704d'},{n:'Тёмный
 swatches('#roofSwatches',[{n:'Графит',c:'#303940'},{n:'Чёрный',c:'#1e2428'},{n:'Коричн.',c:'#55463a'},{n:'Серый',c:'#858887'}],c=>{facadeSettings.roof=c;if(facadeGroup)facadeGroup.userData.roofMat.color.set(c);persist()});
 function addFurniture(type){const b=level===0?0:level===1?3.2:-3.2;const o=addItem(type,[0,b,0],{level});setMode('edit');updateInspector(o);scheduleSave();toast(o.userData.name+' добавлен: перетащи в нужное место')}
 $$('[data-item]').forEach(b=>b.onclick=()=>addFurniture(b.dataset.item));
-function selectDelete(){if(!selected)return;const architectural=['wall','window','staircase','door'].includes(selected.userData.kind);if(architectural){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(architectural?'Архитектурный элемент скрыт':'Предмет удалён')}
+function selectDelete(){if(!selected)return;const architectural=['wall','window','staircase','door'].includes(selected.userData.kind);if(architectural){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{houseRoot.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(architectural?'Архитектурный элемент скрыт':'Предмет удалён')}
 $('#deleteItem').onclick=selectDelete;
 $('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='window'){const o=selected.clone(true);o.userData={...u,id:'COPY_'+crypto.randomUUID(),name:u.name+' (копия)'};o.position.x+=1.0;selected.parent.add(o);architecture.push(o);windowGroups.push(o);updateInspector(o);scheduleSave();return}if(['wall','staircase','door'].includes(u.kind)){toast('Этот элемент можно перемещать и изменять размер');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,scale3:selected.scale.toArray(),color:u.customColor});updateInspector(o);scheduleSave()};
 $('#objectColor').oninput=e=>{if(selected){itemColor(selected,e.target.value);scheduleSave()}};
@@ -644,7 +645,7 @@ function onPointerDown(e){if(e.target.closest('button'))return;activePointer=e.p
  if(mode==='edit'){const o=pick(e);if(o){updateInspector(o);drag={object:o,point:planePoint(e,o.userData.kind==='window'?o.position.y:null)}}else updateInspector(null)}
 }
 function onPointerMove(e){if(!pointerStart||e.pointerId!==activePointer)return;const dx=e.clientX-pointerStart.lastX,dy=e.clientY-pointerStart.lastY;if(Math.abs(e.clientX-pointerStart.x)+Math.abs(e.clientY-pointerStart.y)>5)pointerStart.moved=true;
- if(mode==='edit'){if(drag){const p=planePoint(e,drag.object.userData.kind==='window'?drag.object.position.y:null);if(p){const dx=p.x-(drag.point?.x??p.x),dz=p.z-(drag.point?.z??p.z);drag.object.position.x=THREE.MathUtils.clamp(drag.object.position.x+dx,view==='outside'?-10:-6.5,view==='outside'?10:6.5);drag.object.position.z=THREE.MathUtils.clamp(drag.object.position.z+dz,view==='outside'?-10:-6.5,view==='outside'?10:6.5);drag.point=p;$('#objectX').value=drag.object.position.x;$('#objectZ').value=drag.object.position.z}}else if(pointerStart.moved&&planView){const pan=.025/planCamera.zoom;planCamera.position.x-=dx*pan;planCamera.position.z+=dy*pan;planCamera.updateMatrixWorld()}else if(pointerStart.moved&&!planView){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}}
+ if(mode==='edit'){if(drag){const p=planePoint(e,drag.object.userData.kind==='window'?drag.object.position.y:null);if(p){const dx=p.x-(drag.point?.x??p.x),dz=p.z-(drag.point?.z??p.z);drag.object.position.x=THREE.MathUtils.clamp(drag.object.position.x+dx/houseRoot.scale.x,view==='outside'?-10:-6.5,view==='outside'?10:6.5);drag.object.position.z=THREE.MathUtils.clamp(drag.object.position.z+dz/houseRoot.scale.z,view==='outside'?-10:-6.5,view==='outside'?10:6.5);drag.point=p;$('#objectX').value=drag.object.position.x;$('#objectZ').value=drag.object.position.z}}else if(pointerStart.moved&&planView){const pan=.025/planCamera.zoom;planCamera.position.x-=dx*pan;planCamera.position.z+=dy*pan;planCamera.updateMatrixWorld()}else if(pointerStart.moved&&!planView){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}}
  else if(mode==='edit'&&view==='outside'&&pointerStart.moved){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}
  else if(mode==='walk'&&isTouch){yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.0035,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ')}
  pointerStart.lastX=e.clientX;pointerStart.lastY=e.clientY}
@@ -675,8 +676,8 @@ $('#timeOfDay').value=lightingSettings.time;$('#sceneBrightness').value=lighting
 $('#timeOfDay').oninput=e=>{lightingSettings.time=Number(e.target.value);applyLighting();scheduleSave()};
 $('#sceneBrightness').oninput=e=>{lightingSettings.brightness=Number(e.target.value);applyLighting();scheduleSave()};
 $('#toggleWindows').onclick=()=>{const show=windowGroups.some(o=>o.visible);windowGroups.forEach(o=>o.visible=!show);toast(show?'Остекление скрыто':'Остекление показано');scheduleSave()};
-$('#resetLayout').onclick=()=>{if(!confirm('Вернуть стандартную расстановку?'))return;furniture.forEach(o=>scene.remove(o));furniture=[];defaults();renderLevel();scheduleSave();toast('Расстановка восстановлена')};
-$('#clearFurniture').onclick=()=>{furniture.filter(o=>o.userData.level===level).forEach(o=>{scene.remove(o);furniture.splice(furniture.indexOf(o),1)});updateInspector(null);scheduleSave();toast('Мебель удалена с этажа')};
+$('#resetLayout').onclick=()=>{if(!confirm('Вернуть стандартную расстановку?'))return;furniture.forEach(o=>houseRoot.remove(o));furniture=[];defaults();renderLevel();scheduleSave();toast('Расстановка восстановлена')};
+$('#clearFurniture').onclick=()=>{furniture.filter(o=>o.userData.level===level).forEach(o=>{houseRoot.remove(o);furniture.splice(furniture.indexOf(o),1)});updateInspector(null);scheduleSave();toast('Мебель удалена с этажа')};
 $('#saveNow').onclick=()=>{persist();toast('Проект сохранён в этом браузере')};
 $('#exportBtn').onclick=async()=>{
  try{
@@ -704,7 +705,7 @@ $('#modelFile').onchange=async e=>{
 };
 async function loadProjectData(d){
  if(!Array.isArray(d.furniture))throw Error('invalid project');
- furniture.forEach(o=>scene.remove(o));furniture=[];
+ furniture.forEach(o=>houseRoot.remove(o));furniture=[];
  for(const o of d.furniture){
   if(o.type==='custom-glb'){
    let blob=await getGLB(o.assetId);
