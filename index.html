@@ -51,7 +51,7 @@
 </header>
 <div id="workspace">
 <aside class="panel" id="left">
- <div class="panelHead"><strong>Конструктор дома</strong><span>Выбирай уровень, мебель и отделку</span></div>
+ <div class="panelHead"><strong>Конструктор дома</strong><span>Выбирай уровень, мебель и отделку</span><span id="assetStatusMobile" style="display:block;margin-top:8px;color:#d8b98b;font-size:10px">3D-модели: загрузка…</span></div>
  <div class="section"><h3>Габарит концепции</h3><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:0">Около 14,1 × 11,2 м по внешнему контуру · примерно 157 м² на этаж · около 314 м² над землёй. Подвал — отдельно.</p></div><div class="section"><h3>Этаж / зона</h3><div class="buttonGrid"><button class="toolbtn active" data-level="0">Первый этаж</button><button class="toolbtn" data-level="1">Второй этаж</button><button class="toolbtn" data-level="2">Подвал</button></div></div>
  <div class="section"><h3>Мебель и предметы</h3><div class="catalog">
  <button data-item="sofa"><b>Диван</b><span>Гостиная</span></button><button data-item="armchair"><b>Кресло</b><span>Отдых</span></button>
@@ -318,9 +318,9 @@ function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.mat
 const gltfLoader=new GLTFLoader();
 const assetLoadStats={pending:0,loaded:0,failed:0};
 function refreshAssetStatus(){
- const el=$('#assetStatus');if(!el)return;
- el.textContent=assetLoadStats.pending?'3D-модели: загружаются '+assetLoadStats.pending:'3D-модели: '+assetLoadStats.loaded+' готовы'+(assetLoadStats.failed?' · ошибок '+assetLoadStats.failed:'');
- el.title='Загружено: '+assetLoadStats.loaded+'; не загрузилось: '+assetLoadStats.failed+'; в очереди: '+assetLoadStats.pending;
+ const el=$('#assetStatus'),mobile=$('#assetStatusMobile');
+ const label=assetLoadStats.pending?'3D-модели: загружаются '+assetLoadStats.pending:'3D-модели: '+assetLoadStats.loaded+' готовы'+(assetLoadStats.failed?' · ошибок '+assetLoadStats.failed:'');
+ if(el){el.textContent=label;el.title='Загружено: '+assetLoadStats.loaded+'; не загрузилось: '+assetLoadStats.failed+'; в очереди: '+assetLoadStats.pending;}if(mobile)mobile.textContent=label;
 }
 const assetDBPromise=new Promise((resolve,reject)=>{
  const request=indexedDB.open('dreamHouseStudioAssets',1);
@@ -364,7 +364,7 @@ const realisticAssets={
   chair:{url:'https://mint.gg/examples/library-imports/leather-dining-chair.glb',axis:'y',target:.96},
   wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
   shelf:{url:'https://cdn.mint.gg/owned-artifacts/11333212a8cabe9bd1c0249d6a2780733c432ae72b73a4c4e452a8a45c2ae1f9',axis:'y',target:1.9},
-  kitchenCabinet:{url:'https://cdn.mint.gg/owned-artifacts/4fee1d8ad316fe68c8e2884a360590f4884278db11189fd7e29e669b66a50543',axis:'y',target:1.45}
+  kitchenCabinet:{url:'https://cdn.mint.gg/owned-artifacts/4fee1d8ad316fe68c8e2884a360590f4884278db11189fd7e29e669b66a50543',axis:'y',target:1.0}
 };
 function addItem(type,pos,opts={}){
  const d=defs[type];if(!d)return null;
