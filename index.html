@@ -82,7 +82,7 @@
    <div id="selectionActions"><button class="toolbtn" id="duplicateItem">Дублировать</button><button class="toolbtn" id="deleteItem">Удалить</button></div>
   </div>
  </div>
- <div class="section" id="facadeControls" hidden><h3>Фасад и кровля</h3><div class="field"><label>Фасад</label><div class="swatches" id="facadeSwatches"></div></div><div class="field"><label>Деревянные панели</label><div class="swatches" id="exteriorWoodSwatches"></div></div><div class="field"><label>Кровля</label><div class="swatches" id="roofSwatches"></div></div><button class="action" id="toggleWindows">Панорамные окна: показать / скрыть</button><p style="font-size:9px;color:var(--muted);line-height:1.5">Фасад — концептуальная модель. Конструктив, геометрию кровли и размеры окон надо будет уточнить по реальному участку.</p></div>
+ <div class="section" id="facadeControls" hidden><h3>Фасад и кровля</h3><div class="field"><label>Фасад</label><div class="swatches" id="facadeSwatches"></div></div><div class="field"><label>Деревянные панели</label><div class="swatches" id="exteriorWoodSwatches"></div></div><div class="field"><label>Кровля</label><div class="swatches" id="roofSwatches"></div></div><div class="field"><label>Ширина здания</label><input id="facadeScaleX" type="range" min=".75" max="1.3" step=".01" value="1"></div><div class="field"><label>Высота здания</label><input id="facadeScaleY" type="range" min=".8" max="1.2" step=".01" value="1"></div><div class="field"><label>Глубина здания</label><input id="facadeScaleZ" type="range" min=".75" max="1.3" step=".01" value="1"></div><div class="field"><label>Подъём конька кровли</label><input id="roofPitch" type="range" min=".65" max="1.65" step=".05" value=".96"></div><button class="action" id="toggleWindows">Панорамные окна: показать / скрыть</button><p style="font-size:9px;color:var(--muted);line-height:1.5">Фасад — концептуальная модель. Конструктив, геометрию кровли и размеры окон надо будет уточнить по реальному участку.</p></div>
  <div class="section"><h3>Файл проекта</h3><button class="action" id="saveNow">Сохранить сейчас</button><p style="font-size:9px;color:var(--muted);line-height:1.5">Экспортируй JSON, чтобы перенести проект на другое устройство. Локальное автосохранение работает отдельно на каждом устройстве.</p></div>
 </aside>
 </div></div>
@@ -401,6 +401,7 @@ function buildRoom(f){
 function facade(){
  windowGroups=[];architecture=[];
  const g=group();facadeGroup=g;
+ g.scale.set(facadeSettings.scaleX||1,facadeSettings.scaleY||1,facadeSettings.scaleZ||1);
  const wall=new THREE.MeshStandardMaterial({color:facadeSettings.wall,roughness:.84});
  const dark=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.52,metalness:.22});
  const wood=new THREE.MeshStandardMaterial({color:facadeSettings.wood,roughness:.72});
@@ -512,20 +513,21 @@ function facade(){
  // Modern gable roof, slopes to both eaves (no flat roof)
  const gableGeometry=(x)=>{
   const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute([x,6.48,-5.72,x,6.48,5.72,x,7.52,0],3));
+  const ridgeY=6.48+facadeSettings.roofPitch;
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([x,6.48,-5.72,x,6.48,5.72,x,ridgeY,0],3));
   geometry.computeVertexNormals();return geometry;
  };
  geo(g,gableGeometry(-7.27),wall,[0,0,0]);geo(g,gableGeometry(7.27),wall,[0,0,0]);
  const roofGeometry=new THREE.BufferGeometry();
  roofGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
-  -7.55,6.62,5.86,7.55,6.62,5.86,7.55,7.58,0,
-  -7.55,6.62,5.86,7.55,7.58,0,-7.55,7.58,0,
+  -7.55,6.62,5.86,7.55,6.62,5.86,7.55,6.62+facadeSettings.roofPitch,0,
+  -7.55,6.62,5.86,7.55,7.58,0,-7.55,6.62+facadeSettings.roofPitch,0,
   -7.55,6.62,-5.86,7.55,7.58,0,7.55,6.62,-5.86,
   -7.55,6.62,-5.86,-7.55,7.58,0,7.55,7.58,0
  ],3));
  roofGeometry.computeVertexNormals();
  const roof=geo(g,roofGeometry,roofMat,[0,0,0]);roof.userData.kind='roof';
- cube(g,dark,[0,6.62,5.88],[15.2,.12,.16]);cube(g,dark,[0,6.62,-5.88],[15.2,.12,.16]);cube(g,dark,[0,7.58,0],[15.2,.12,.12]);
+ cube(g,dark,[0,6.62,5.88],[15.2,.12,.16]);cube(g,dark,[0,6.62,-5.88],[15.2,.12,.16]);cube(g,dark,[0,6.62+facadeSettings.roofPitch,0],[15.2,.12,.12]);
  // Landscaping and path
  const lawn=new THREE.MeshStandardMaterial({color:0x67745e,roughness:1}),paver=new THREE.MeshStandardMaterial({color:0x9b9b91,roughness:.9});
  cube(g,lawn,[0,-.23,-4],[42,.2,34]);cube(g,paver,[0,-.08,14],[9.5,.14,9]);
@@ -540,7 +542,7 @@ function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selec
 function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:3,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
 function scheduleSave(){clearTimeout(saveTimer);$('#saveStatus').textContent='Сохранение…';saveTimer=setTimeout(persist,400)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
-const finishes={wall:'#e8e3d8',floor:'#ad8965',wood:'#9a704c'},facadeSettings={wall:'#e4e0d6',wood:'#9b704d',roof:'#303940'};
+const finishes={wall:'#e8e3d8',floor:'#ad8965',wood:'#9a704c'},facadeSettings={wall:'#e4e0d6',wood:'#9b704d',roof:'#303940',scaleX:1,scaleY:1,scaleZ:1,roofPitch:.96};
 function paint(mat,c){mat.color.set(c);mat.needsUpdate=true}
 function swatches(id,items,fn){const el=$(id);el.innerHTML='';for(const a of items){const b=document.createElement('button');b.className='swatch';b.innerHTML='<i style="background:'+a.c+'"></i><span>'+a.n+'</span>';b.onclick=()=>fn(a.c);el.append(b)}}
 swatches('#wallSwatches',[{n:'Белый',c:'#e8e3d8'},{n:'Айвори',c:'#eee7da'},{n:'Песок',c:'#d8cbbc'},{n:'Серый',c:'#a8aba7'}],c=>{finishes.wall=c;paint(M.wall,c);paint(M.warmWall,c);scheduleSave();toast('Цвет стен изменён')});
@@ -626,6 +628,18 @@ $$('#mobilePad button').forEach(b=>{const k=b.dataset.move;b.addEventListener('p
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;$$('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';if(view==='outside')renderExterior();else renderLevel();persist()});
 $$('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);$$('[data-level]').forEach(x=>x.classList.toggle('active',x===b));renderLevel();scheduleSave()});
+
+function refreshFacadeGeometry(){
+ if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}
+ renderExterior();persist();
+}
+for(const [id,key] of [['facadeScaleX','scaleX'],['facadeScaleY','scaleY'],['facadeScaleZ','scaleZ']]){
+ const el=$('#'+id);el.value=facadeSettings[key]??1;
+ el.oninput=()=>{facadeSettings[key]=Number(el.value);if(facadeGroup)facadeGroup.scale.set(facadeSettings.scaleX,facadeSettings.scaleY,facadeSettings.scaleZ);scheduleSave()};
+}
+$('#roofPitch').value=facadeSettings.roofPitch??.96;
+$('#roofPitch').oninput=e=>{facadeSettings.roofPitch=Number(e.target.value);scheduleSave()};
+$('#roofPitch').onchange=refreshFacadeGeometry;
 $('#toggleWindows').onclick=()=>{const show=windowGroups.some(o=>o.visible);windowGroups.forEach(o=>o.visible=!show);toast(show?'Остекление скрыто':'Остекление показано');scheduleSave()};
 $('#resetLayout').onclick=()=>{if(!confirm('Вернуть стандартную расстановку?'))return;furniture.forEach(o=>scene.remove(o));furniture=[];defaults();renderLevel();scheduleSave();toast('Расстановка восстановлена')};
 $('#clearFurniture').onclick=()=>{furniture.filter(o=>o.userData.level===level).forEach(o=>{scene.remove(o);furniture.splice(furniture.indexOf(o),1)});updateInspector(null);scheduleSave();toast('Мебель удалена с этажа')};
