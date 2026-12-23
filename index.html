@@ -298,7 +298,7 @@ function makeSauna(){
  for(const x of [-.43,.43])cube(g,M.metal,[x,1.05,1.22],[.035,2,.05]);
  for(const y of [.58,1.02]){cube(g,trim,[0,y,-.55],[2.15,.12,.58]);cube(g,panel,[0,y-.12,-.55],[2.2,.06,.65])}
  cube(g,M.metal,[.83,.47,-.66],[.52,.72,.52]);
- for(let i=0;i<8;i++){const stone=makeMaterial(0x70716c,.9);geo(g,new THREE.DodecahedronGeometry(.11+Math.random()*.06,0),stone,[.7+(i%3)*.1,.9+Math.floor(i/3)*.09,-.65+(i%2)*.12])}
+ for(let i=0;i<8;i++){const stone=new THREE.MeshStandardMaterial({color:0x70716c,roughness:.9});geo(g,new THREE.DodecahedronGeometry(.11+Math.random()*.06,0),stone,[.7+(i%3)*.1,.9+Math.floor(i/3)*.09,-.65+(i%2)*.12])}
  for(let i=0;i<7;i++)cube(g,trim,[-1.12+i*.37,2.28,-.35],[.06,.08,1.45]);
  const glow=new THREE.PointLight(0xffb875,12,4,2);glow.position.set(0,1.9,-.35);g.add(glow);
  return g;
