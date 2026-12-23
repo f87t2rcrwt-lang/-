@@ -8,7 +8,7 @@
   - GLB: `f1f7c923436819e6b5b1126294127dc9a7738f69599c15080b4e4c28db3a6277`
   - исходный габарит: 1.89 × 0.776 × 0.849 м; целевая ширина 2.25 м.
 - Leather Armchair — https://mint.gg/free-3d-models/leather-armchair
-  - GLB: `5833f4b6021f780e018a44eeb9d835330dfff`
+  - GLB: `5833f4b6021f780e018a44eeb9d835330bdb0bcbba3432cf1b1750e9f37551df`
   - исходный габарит: 1.9 × 1.17 × 1.58 м; целевая высота 0.9 м.
 - Double Bed With Headboard — https://mint.gg/free-3d-models/double-bed-with-headboard
   - GLB: `730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98`
