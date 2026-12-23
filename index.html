@@ -785,7 +785,7 @@ async function loadProjectData(d){
  if(d.walls)wallOverrides=d.walls;if(d.customWalls)customWalls=d.customWalls;level=Number(d.level||0);view=d.view==='outside'?'outside':'inside';
  $('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));
  $('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';
- if(view==='outside')renderExterior();else renderLevel();persist();toast('Проект импортирован');
+ if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}if(view==='outside')renderExterior();else renderLevel();persist();toast('Проект импортирован');
 }
 $('#importFile').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
