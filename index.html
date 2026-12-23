@@ -702,7 +702,7 @@ $('#modelFile').onchange=async e=>{
  }
  scheduleSave();e.target.value='';
 };
-async async function loadProjectData(d){
+async function loadProjectData(d){
  if(!Array.isArray(d.furniture))throw Error('invalid project');
  furniture.forEach(o=>scene.remove(o));furniture=[];
  for(const o of d.furniture){
