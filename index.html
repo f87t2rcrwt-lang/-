@@ -768,7 +768,7 @@ function jumpToRoom(id){
  if(mode!=='walk')setMode('walk');
  applyRoomStop(id);
 }
-function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
+function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';const roomSelect=$('#roomJump');roomSelect.hidden=m!=='walk';roomSelect.style.display=m==='walk'?'block':'none';$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
 function addCustomWall(){
  if(view!=='inside'||!wallGroup){toast('Выбери интерьер и этаж');return}
  const x=THREE.MathUtils.clamp(Math.round(camera.position.x*2)/2,-4.8,4.8);
