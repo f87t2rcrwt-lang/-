@@ -515,13 +515,13 @@ function onPointerDown(e){if(e.target.closest('button'))return;activePointer=e.p
  if(mode==='edit'){const o=pick(e);if(o){updateInspector(o);drag={object:o,point:planePoint(e,o.userData.kind==='window'?o.position.y:null)}}else updateInspector(null)}
 }
 function onPointerMove(e){if(!pointerStart||e.pointerId!==activePointer)return;const dx=e.clientX-pointerStart.lastX,dy=e.clientY-pointerStart.lastY;if(Math.abs(e.clientX-pointerStart.x)+Math.abs(e.clientY-pointerStart.y)>5)pointerStart.moved=true;
- if(mode==='edit'){if(drag){const p=planePoint(e,drag.object.userData.kind==='window'?drag.object.position.y:null);if(p){const dx=p.x-(drag.point?.x??p.x),dz=p.z-(drag.point?.z??p.z);drag.object.position.x=THREE.MathUtils.clamp(drag.object.position.x+dx,-6.5,6.5);drag.object.position.z=THREE.MathUtils.clamp(drag.object.position.z+dz,-5.2,5.2);drag.point=p;$('#objectX').value=drag.object.position.x;$('#objectZ').value=drag.object.position.z}}else if(pointerStart.moved&&!planView){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}}
+ if(mode==='edit'){if(drag){const p=planePoint(e,drag.object.userData.kind==='window'?drag.object.position.y:null);if(p){const dx=p.x-(drag.point?.x??p.x),dz=p.z-(drag.point?.z??p.z);drag.object.position.x=THREE.MathUtils.clamp(drag.object.position.x+dx,-6.5,6.5);drag.object.position.z=THREE.MathUtils.clamp(drag.object.position.z+dz,-5.2,5.2);drag.point=p;$('#objectX').value=drag.object.position.x;$('#objectZ').value=drag.object.position.z}}else if(pointerStart.moved&&planView){const pan=.025/planCamera.zoom;planCamera.position.x-=dx*pan;planCamera.position.z+=dy*pan;planCamera.updateMatrixWorld()}else if(pointerStart.moved&&!planView){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}}
  else if(mode==='edit'&&view==='outside'&&pointerStart.moved){orbit.theta-=dx*.006;orbit.phi=THREE.MathUtils.clamp(orbit.phi+dy*.005,.18,Math.PI-.18);orbitCamera()}
  else if(mode==='walk'&&isTouch){yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.0035,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ')}
  pointerStart.lastX=e.clientX;pointerStart.lastY=e.clientY}
 function onPointerUp(e){if(drag&&activePointer===e.pointerId){scheduleSave();drag=null}pointerStart=null;activePointer=null}
 host.addEventListener('pointerdown',onPointerDown);host.addEventListener('pointermove',onPointerMove);host.addEventListener('pointerup',onPointerUp);host.addEventListener('pointercancel',()=>{pointerStart=null;drag=null;activePointer=null});
-host.addEventListener('wheel',e=>{if(mode==='edit'){orbit.radius=THREE.MathUtils.clamp(orbit.radius+e.deltaY*.012,4,36);orbitCamera()}},{passive:true});
+host.addEventListener('wheel',e=>{if(mode!=='edit')return;if(planView){planCamera.zoom=THREE.MathUtils.clamp(planCamera.zoom*Math.exp(-e.deltaY*.001),.45,3.8);planCamera.updateProjectionMatrix();render()}else{orbit.radius=THREE.MathUtils.clamp(orbit.radius+e.deltaY*.012,4,36);orbitCamera()}},{passive:true});
 host.addEventListener('click',()=>{if(mode==='walk'&&!isTouch&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
 document.addEventListener('mousemove',e=>{if(mode!=='walk'||!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ')});
@@ -609,6 +609,11 @@ function canWalkTo(x,z){
   if(!visible)continue;
   const b=new THREE.Box3().setFromObject(m);
   if(y>b.min.y-.15&&y<b.max.y+.15&&x+radius>b.min.x&&x-radius<b.max.x&&z+radius>b.min.z&&z-radius<b.max.z)return false;
+ }
+ for(const o of furniture){
+  if(!o.visible||o.userData.level!==level||['rug','plant','lamp','tv'].includes(o.userData.type))continue;
+  const b=new THREE.Box3().setFromObject(o);
+  if(y>b.min.y+.05&&y<b.max.y+.2&&x+radius>b.min.x&&x-radius<b.max.x&&z+radius>b.min.z&&z-radius<b.max.z)return false;
  }
  return true
 }
