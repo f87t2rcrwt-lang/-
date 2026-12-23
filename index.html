@@ -202,7 +202,7 @@ function makeWall(parent,x,z,w,d,h=3.05,mat=M.wall,opts={}){
  const saved=wallOverrides[id];
  if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false;if(saved.color)root.userData.customColor=saved.color}
  const put=(p,size)=>{const m=cube(root,mat,p,size);wallMeshes.push(m);return m};
- const doorable=Math.max(w,d)<8&&Math.min(w,d)<.25&&Math.max(w,d)>1.5;
+ const doorable=!opts.noDoor&&Math.max(w,d)<8&&Math.min(w,d)<.25&&Math.max(w,d)>1.5;
  if(!doorable){put([0,0,0],[w,h,d]);return root}
  const gap=.96;
  if(w<d){
@@ -540,7 +540,16 @@ function buildRoom(f){
   wallCursor=right;
  }
  addWallPiece((wallCursor+7.42)/2,activeBase+1.525,-5.92,7.42-wallCursor,3.05,.16);
- makeWall(wallGroup,-1.85,5.92,11.3,.16);makeWall(wallGroup,6.35,5.92,2.15,.16);
+ if(f===0){
+   const opening=1.08,sideWidth=(14.84-opening)/2,sideCenter=(opening+sideWidth)/2;
+   makeWall(wallGroup,-sideCenter,5.92,sideWidth,.16,3.05,M.wall,{noDoor:true});
+   makeWall(wallGroup,sideCenter,5.92,sideWidth,.16,3.05,M.wall,{noDoor:true});
+   cube(wallGroup,M.darkWood,[-opening/2,activeBase+1.11,5.82],[.075,2.22,.10]);
+   cube(wallGroup,M.darkWood,[opening/2,activeBase+1.11,5.82],[.075,2.22,.10]);
+   cube(wallGroup,M.darkWood,[0,activeBase+2.22,5.82],[opening+.15,.075,.10]);
+  }else{
+   makeWall(wallGroup,0,5.92,14.84,.16,3.05,M.wall,{noDoor:true});
+  }
  if(f===0){
   makeWall(wallGroup,-2.55,-2.95,.14,5.8);makeWall(wallGroup,-4.92,1.25,4.75,.14);makeWall(wallGroup,-.12,1.25,4.85,.14);makeWall(wallGroup,2.65,2.95,.14,5.7);makeWall(wallGroup,4.95,-1.25,4.8,.14);makeWall(wallGroup,5.55,-3.65,3.7,.14);
   addLabel(wallGroup,'ГОСТИНАЯ',0,-2.6,activeBase);addLabel(wallGroup,'КАБИНЕТ МАМЫ',-5,3.3,activeBase);addLabel(wallGroup,'ЗОНА МАМЫ',-5,-2.7,activeBase);addLabel(wallGroup,'ГОСТЕВАЯ',5,3.5,activeBase);addLabel(wallGroup,'КУХНЯ · СТОЛОВАЯ',0,2.2,activeBase);
@@ -731,7 +740,7 @@ function planePoint(ev,yOverride=null){const r=host.getBoundingClientRect();poin
 function orbitCamera(){const t=orbit.target,r=orbit.radius,p=orbit.phi,a=orbit.theta;camera.position.set(t.x+r*Math.sin(p)*Math.sin(a),t.y+r*Math.cos(p),t.z+r*Math.sin(p)*Math.cos(a));camera.lookAt(t)}
 const roomStops={
   0:[
-   {id:'entry',name:'Прихожая / вход',x:-1.85,z:4.65,yaw:0},
+   {id:'entry',name:'Прихожая / вход',x:0,z:4.45,yaw:0},
    {id:'living',name:'Гостиная',x:.1,z:-.5,yaw:0},
    {id:'kitchen',name:'Кухня и столовая',x:-.2,z:2.55,yaw:0},
    {id:'motherOffice',name:'Кабинет мамы',x:-6.2,z:2.2,yaw:0},
