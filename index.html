@@ -91,6 +91,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const host=$('#canvasHost'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca8a7);scene.fog=new THREE.Fog(0x9ca8a7,35,85);
 const camera=new THREE.PerspectiveCamera(62,1,.1,160);
@@ -142,9 +143,33 @@ function makeRug(){const g=new THREE.Group();cube(g,M.fabricDark,[0,.025,0],[2.5
 function makeTV(){const g=new THREE.Group();cube(g,M.black,[0,1.1,0],[1.65,1,.07]);cube(g,M.metal,[0,.56,.05],[.45,.08,.28]);cube(g,new THREE.MeshStandardMaterial({color:0x141d25,roughness:.12,metalness:.2}),[0,1.1,.042],[1.53,.88,.012]);return g}
 const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
-function addItem(type,pos,opts={}){const d=defs[type];if(!d)return null;const g=d[2]();g.position.set(...pos);g.rotation.y=opts.rotation||0;g.scale.setScalar(opts.scale||1);g.userData={editable:true,id:opts.id||crypto.randomUUID(),type,name:d[0],category:d[1],level:opts.level??level,customColor:opts.color||null};if(opts.color)itemColor(g,opts.color);scene.add(g);furniture.push(g);return g}
+const gltfLoader=new GLTFLoader();
+const realisticAssets={
+ sofa:{url:'https://cdn.mint.gg/owned-artifacts/d1d3217efc8735f9a2af1183b753145da02687d98370f3b348793dca1dc645bc',axis:'x',target:2.35},
+ bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'x',target:1.75},
+ dining:{url:'https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc',axis:'x',target:2.3},
+ chair:{url:'https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f',axis:'y',target:1.08}
+};
+function addItem(type,pos,opts={}){
+ const d=defs[type];if(!d)return null;
+ const g=new THREE.Group(),fallback=d[2]();g.add(fallback);
+ g.position.set(...pos);g.rotation.y=opts.rotation||0;g.scale.setScalar(opts.scale||1);
+ g.userData={editable:true,id:opts.id||crypto.randomUUID(),type,name:d[0],category:d[1],level:opts.level??level,customColor:opts.color||null,assetLoaded:false};
+ if(opts.color)itemColor(g,opts.color);
+ scene.add(g);furniture.push(g);
+ const asset=realisticAssets[type];
+ if(asset)gltfLoader.load(asset.url,(result)=>{
+  if(!scene.getObjectById(g.id))return;
+  const model=result.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const factor=asset.target/size[asset.axis==='x'?'x':'y'];model.scale.setScalar(factor);
+  model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
+  g.remove(fallback);g.add(model);g.userData.assetLoaded=true;
+  if(g.userData.customColor)itemColor(g,g.userData.customColor);
+ },undefined,()=>{g.userData.assetLoaded=false});
+ return g
+}
 function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,color:o.userData.customColor||null}))}
-function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['chair',[.35,0,1.5],1.57,0],['chair',[2.65,0,1.5],-1.57,0],['desk',[-4.6,0,-2.5],0,0],['bed',[-4.8,0,2.6],0,0],['wardrobe',[5.1,0,2.4],0,0],['plant',[-6,0,4],0,0],
+function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['desk',[-4.6,0,-2.5],0,0],['bed',[-4.8,0,2.6],0,0],['wardrobe',[5.1,0,2.4],0,0],['plant',[-6,0,4],0,0],
  ['bed',[-4.8,3.2,2.5],0,1],['desk',[-4.9,3.2,-2.7],0,1],['wardrobe',[-6,3.2,4.2],0,1],['bed',[4.8,3.2,-2.7],3.14,1],['desk',[4.5,3.2,3.7],3.14,1],['shelf',[1.4,3.2,3.7],0,1],
  ['sofa',[-4.8,-3.2,-2.5],0,2],['plant',[-6,-3.2,4.2],0,2],['shelf',[-4.7,-3.2,3.5],0,2]];
  for(const [t,p,r,l] of a)addItem(t,p,{rotation:r,level:l})}
