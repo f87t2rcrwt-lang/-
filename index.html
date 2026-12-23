@@ -596,11 +596,11 @@ function addCustomWall(){
 $('#addWallBtn').onclick=addCustomWall;
 function renderLevel(){
  planView=false;camera=perspectiveCamera;$('#planBtn').classList.remove('active');
- if(wallGroup){removeGroup(wallGroup);wallGroup=null}if(floorGroup){removeGroup(floorGroup);floorGroup=null}if(ceilingGroup){removeGroup(ceilingGroup);ceilingGroup=null}
+ if(wallGroup){removeGroup(wallGroup);wallGroup=null}if(floorGroup){removeGroup(floorGroup);floorGroup=null}if(ceilingGroup){removeGroup(ceilingGroup);ceilingGroup=null}ceilingLightsList.length=0;
  furniture.forEach(o=>o.visible=o.userData.level===level);
  if(view==='inside'){if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}if(indoorEnvironment)scene.environment=indoorEnvironment;buildRoom(level);scene.background.set(0xa6b1b1);scene.fog=new THREE.Fog(0xa6b1b1,30,75);
  const b=level===0?0:level===1?3.2:-3.2;camera.position.set(0,b+1.7,5.1);yaw=0;pitch=0;camera.lookAt(0,b+1.65,0);orbit.target.set(0,b+1.2,0);orbit.radius=14;orbit.theta=.7;orbit.phi=1.13;
- $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];}
+ $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];applyLighting();}
  updateInspector(null);render();
 }
 function togglePlan(){
@@ -619,7 +619,7 @@ function togglePlan(){
  }
  render();
 }
-function renderExterior(){planView=false;camera=perspectiveCamera;$('#planBtn').classList.remove('active');if(wallGroup){removeGroup(wallGroup);wallGroup=null}if(floorGroup){removeGroup(floorGroup);floorGroup=null}if(ceilingGroup){removeGroup(ceilingGroup);ceilingGroup=null}furniture.forEach(o=>o.visible=false);if(!facadeGroup)facade();if(outdoorEnvironment)scene.environment=outdoorEnvironment;camera.position.set(18,12,21);camera.lookAt(0,3,0);orbit.target.set(0,3,0);orbit.radius=29;orbit.theta=.7;orbit.phi=1.18;scene.background.set(0x9da9a9);scene.fog=new THREE.Fog(0x9da9a9,45,120);$('#sceneLabel').textContent='ФАСАД · ОБЩИЙ ВИД ДОМА';updateInspector(null);render()}
+function renderExterior(){planView=false;camera=perspectiveCamera;$('#planBtn').classList.remove('active');if(wallGroup){removeGroup(wallGroup);wallGroup=null}if(floorGroup){removeGroup(floorGroup);floorGroup=null}if(ceilingGroup){removeGroup(ceilingGroup);ceilingGroup=null}ceilingLightsList.length=0;furniture.forEach(o=>o.visible=false);if(!facadeGroup)facade();if(outdoorEnvironment)scene.environment=outdoorEnvironment;camera.position.set(18,12,21);camera.lookAt(0,3,0);orbit.target.set(0,3,0);orbit.radius=29;orbit.theta=.7;orbit.phi=1.18;scene.background.set(0x9da9a9);scene.fog=new THREE.Fog(0x9da9a9,45,120);applyLighting();$('#sceneLabel').textContent='ФАСАД · ОБЩИЙ ВИД ДОМА';updateInspector(null);render()}
 function render(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);
  if(camera.isOrthographicCamera){const halfH=8,aspect=w/h;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH}
  else camera.aspect=w/h;
@@ -686,7 +686,7 @@ $('#modelFile').onchange=async e=>{
  }
  scheduleSave();e.target.value='';
 };
-async function loadProjectData(d){
+async async function loadProjectData(d){
  if(!Array.isArray(d.furniture))throw Error('invalid project');
  furniture.forEach(o=>scene.remove(o));furniture=[];
  for(const o of d.furniture){
@@ -729,7 +729,7 @@ async function restore(){try{
  }else defaults();
  }catch(e){console.error(e);defaults()}
 }
-await restore();renderLevel();setMode('edit');
+await restore();$('#timeOfDay').value=lightingSettings.time;$('#sceneBrightness').value=lightingSettings.brightness;applyLighting();renderLevel();setMode('edit');
 
 function canWalkTo(x,z){
  const radius=.22,y=camera.position.y;
