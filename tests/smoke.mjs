@@ -26,11 +26,12 @@ try {
   await watch(desktop, "desktop");
   await desktop.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await desktop.locator("#canvasHost canvas").waitFor({ timeout: 30000 });
+  await desktop.locator("#loading").waitFor({ state: "hidden", timeout: 60000 });
   await desktop.waitForFunction(() => {
     const c = document.querySelector("#canvasHost canvas");
     return c && c.width > 0 && c.height > 0;
   }, { timeout: 30000 });
-  await desktop.waitForTimeout(7000);
+  await desktop.waitForTimeout(3500);
   const desktopAssetStatus = await desktop.locator("#assetStatus").textContent();
   snapshots.push({ viewport: "desktop", assetStatus: desktopAssetStatus });
   await desktop.locator('[data-mode="walk"]').click();
@@ -48,6 +49,7 @@ try {
   await watch(mobile, "mobile");
   await mobile.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await mobile.locator("#canvasHost canvas").waitFor({ timeout: 30000 });
+  await mobile.locator("#loading").waitFor({ state: "hidden", timeout: 60000 });
   await mobile.waitForFunction(() => {
     const c = document.querySelector("#canvasHost canvas");
     return c && c.width > 0 && c.height > 0;
@@ -61,9 +63,8 @@ try {
   await mobile.locator("#roomJump").selectOption("myOffice");
   assert.equal(await mobile.locator("#roomJump").inputValue(), "myOffice");
   const forward = mobile.locator('[data-move="forward"]');
-  await forward.dispatchEvent("pointerdown", { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: 100, clientY: 100 });
+  await forward.tap();
   await mobile.waitForTimeout(350);
-  await forward.dispatchEvent("pointerup", { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: 100, clientY: 100 });
   await mobile.screenshot({ path: "artifacts/mobile-walk.png" });
   snapshots.push({
     viewport: "mobile",
@@ -78,6 +79,7 @@ try {
 } catch (error) {
   await fs.mkdir("artifacts", { recursive: true });
   await fs.writeFile("artifacts/smoke-report.json", JSON.stringify({ ok: false, snapshots, failures, error: String(error) }, null, 2));
+  console.error(JSON.stringify({ snapshots, failures, error: String(error) }, null, 2));
   throw error;
 } finally {
   await browser.close();
