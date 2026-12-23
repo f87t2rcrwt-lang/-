@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "tests/**"
       - ".github/workflows/validate-app.yml"
   workflow_dispatch:
 jobs:
@@ -30,5 +31,21 @@ jobs:
           print("HTML shell and import map: OK")
           PY
           node --check /tmp/home-studio.mjs
+      - name: Install browser test dependencies
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser smoke tests
+        run: |
+          mkdir -p artifacts
+          nohup python3 -m http.server 4173 --directory . >/tmp/home-studio-server.log 2>&1 &
+          sleep 2
+          node tests/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-studio-browser-smoke
+          path: artifacts/
       - name: Check whitespace errors
         run: git diff --check
