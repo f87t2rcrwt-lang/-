@@ -491,8 +491,8 @@ function facade(){
  cube(g,dark,[0,2.27,frontZ+.02],[1.16,.08,.13]);
  cube(g,stone,[0,.035,frontZ+.2],[1.25,.07,.38]);
  // Timber accent on front facade and around entrance
- const panel1=cube(g,wood,[-5.65,4.86,5.995],[2.5,2.9,.09]);panel1.userData.kind='facadeWood';
- const panel2=cube(g,wood,[5.65,4.86,5.995],[2.5,2.9,.09]);panel2.userData.kind='facadeWood';
+ const panel1=cube(g,wood,[-2.15,1.58,6.015],[1.55,3.0,.10]);panel1.userData.kind='facadeWood';
+ const panel2=cube(g,wood,[2.15,1.58,6.015],[1.55,3.0,.10]);panel2.userData.kind='facadeWood';
  for(let x=-1.55;x<=1.55;x+=.22)cube(g,wood,[x,2.63,6.0],[.12,.72,.07]);
  // Covered entry canopy and deck
  cube(g,dark,[0,3.62,6.35],[4.0,.2,1.45]);
@@ -527,12 +527,12 @@ function facade(){
  for(let x of [-5,0,5]){const l=new THREE.PointLight(0xffd9ab,25,8,2);l.position.set(x,2.8,6.4);g.add(l)}
  return g;
 }
-function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectScaleX').value=o.scale.x;$('#objectScaleY').value=o.scale.y;$('#objectScaleZ').value=o.scale.z;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectY').value=o.position.y;$('#objectZ').value=o.position.z}
+function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level??0];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectScaleX').value=o.scale.x;$('#objectScaleY').value=o.scale.y;$('#objectScaleZ').value=o.scale.z;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectY').value=o.position.y;$('#objectZ').value=o.position.z}
 function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:3,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
 function scheduleSave(){clearTimeout(saveTimer);$('#saveStatus').textContent='Сохранение…';saveTimer=setTimeout(persist,400)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
 const finishes={wall:'#e8e3d8',floor:'#ad8965',wood:'#9a704c'},facadeSettings={wall:'#e4e0d6',wood:'#9b704d',roof:'#303940'};
-function paint(mat,c){mat.color.set(c);mat.map=null;mat.needsUpdate=true}
+function paint(mat,c){mat.color.set(c);mat.needsUpdate=true}
 function swatches(id,items,fn){const el=$(id);el.innerHTML='';for(const a of items){const b=document.createElement('button');b.className='swatch';b.innerHTML='<i style="background:'+a.c+'"></i><span>'+a.n+'</span>';b.onclick=()=>fn(a.c);el.append(b)}}
 swatches('#wallSwatches',[{n:'Белый',c:'#e8e3d8'},{n:'Айвори',c:'#eee7da'},{n:'Песок',c:'#d8cbbc'},{n:'Серый',c:'#a8aba7'}],c=>{finishes.wall=c;paint(M.wall,c);paint(M.warmWall,c);scheduleSave();toast('Цвет стен изменён')});
 swatches('#floorSwatches',[{n:'Дуб',c:'#ad8965'},{n:'Светлый',c:'#d0b998'},{n:'Орех',c:'#694a35'},{n:'Камень',c:'#777a78'}],c=>{finishes.floor=c;paint(M.floor,c);scheduleSave();toast('Пол обновлён')});
@@ -542,7 +542,7 @@ swatches('#exteriorWoodSwatches',[{n:'Натур.',c:'#9b704d'},{n:'Тёмный
 swatches('#roofSwatches',[{n:'Графит',c:'#303940'},{n:'Чёрный',c:'#1e2428'},{n:'Коричн.',c:'#55463a'},{n:'Серый',c:'#858887'}],c=>{facadeSettings.roof=c;if(facadeGroup)facadeGroup.userData.roofMat.color.set(c);persist()});
 function addFurniture(type){const b=level===0?0:level===1?3.2:-3.2;const o=addItem(type,[0,b,0],{level});setMode('edit');updateInspector(o);scheduleSave();toast(o.userData.name+' добавлен: перетащи в нужное место')}
 $$('[data-item]').forEach(b=>b.onclick=()=>addFurniture(b.dataset.item));
-function selectDelete(){if(!selected)return;const architectural=['wall','window','staircase'].includes(selected.userData.kind);if(architectural){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(architectural?'Архитектурный элемент скрыт':'Предмет удалён')}
+function selectDelete(){if(!selected)return;const architectural=['wall','window','staircase','door'].includes(selected.userData.kind);if(architectural){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(architectural?'Архитектурный элемент скрыт':'Предмет удалён')}
 $('#deleteItem').onclick=selectDelete;
 $('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='window'){const o=selected.clone(true);o.userData={...u,id:'COPY_'+crypto.randomUUID(),name:u.name+' (копия)'};o.position.x+=1.0;selected.parent.add(o);architecture.push(o);windowGroups.push(o);updateInspector(o);scheduleSave();return}if(u.kind==='wall'||u.kind==='staircase'){toast('Этот элемент можно перемещать и изменять размер');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
 $('#objectColor').oninput=e=>{if(selected){itemColor(selected,e.target.value);scheduleSave()}};
