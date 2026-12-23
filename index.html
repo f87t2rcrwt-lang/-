@@ -824,9 +824,9 @@ host.addEventListener('click',()=>{if(mode==='walk'&&!isTouch&&!locked)renderer.
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
 document.addEventListener('mousemove',e=>{if(mode!=='walk'||!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ')});
 $$('#mobilePad button').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();moveKeys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>moveKeys[k]=false))});
-$$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-$$$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;$$$('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';if(view==='outside')renderExterior();else renderLevel();persist()});
-$$$('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);$$$('[data-level]').forEach(x=>x.classList.toggle('active',x===b));renderLevel();scheduleSave()});
+$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;$('[data-view]').forEach(x=>x.classList.toggle('active',x===b));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';if(view==='outside')renderExterior();else renderLevel();persist()});
+$('[data-level]').forEach(b=>b.onclick=()=>{level=Number(b.dataset.level);$('[data-level]').forEach(x=>x.classList.toggle('active',x===b));renderLevel();scheduleSave()});
 
 function refreshFacadeGeometry(){
  const pos=camera.position.clone(),quat=camera.quaternion.clone(),up=camera.up.clone();
