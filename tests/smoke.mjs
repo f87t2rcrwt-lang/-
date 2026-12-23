@@ -31,10 +31,16 @@ try {
     const c = document.querySelector("#canvasHost canvas");
     return c && c.width > 0 && c.height > 0;
   }, { timeout: 30000 });
-  await desktop.waitForTimeout(3500);
+  await desktop.waitForFunction(() => {
+    const status = document.querySelector("#assetStatus")?.textContent || "";
+    return status.includes("36 готовы");
+  }, { timeout: 60000 });
   const desktopAssetStatus = await desktop.locator("#assetStatus").textContent();
+  assert.ok(!desktopAssetStatus.includes("ошибок"), "At least one desktop GLB asset failed: " + desktopAssetStatus);
   snapshots.push({ viewport: "desktop", assetStatus: desktopAssetStatus });
   await desktop.locator('[data-mode="walk"]').click();
+  assert.equal(await desktop.locator("#roomJump").inputValue(), "entry");
+  await desktop.screenshot({ path: "artifacts/desktop-entry-walk.png" });
   const walkUi = await desktop.evaluate(() => {
     const room = document.querySelector("#roomJump");
     const walk = document.querySelector('[data-mode="walk"]');
