@@ -56,7 +56,7 @@
  <div class="section"><h3>Мебель и предметы</h3><div class="catalog">
  <button data-item="sofa"><b>Диван</b><span>Гостиная</span></button><button data-item="armchair"><b>Кресло</b><span>Отдых</span></button>
  <button data-item="bed"><b>Кровать</b><span>Спальня</span></button><button data-item="desk"><b>Рабочий стол</b><span>Кабинет</span></button>
- <button data-item="dining"><b>Обеденный стол</b><span>Столовая</span></button><button data-item="chair"><b>Стул</b><span>Столовая</span></button>
+ <button data-item="dining"><b>Обеденный стол</b><span>Столовая</span></button><button data-item="kitchenIsland"><b>Кухонный остров</b><span>Кухня</span></button><button data-item="chair"><b>Стул</b><span>Столовая</span></button>
  <button data-item="wardrobe"><b>Шкаф</b><span>Хранение</span></button><button data-item="shelf"><b>Стеллаж</b><span>Хранение</span></button>
  <button data-item="lamp"><b>Торшер</b><span>Свет</span></button><button data-item="plant"><b>Растение</b><span>Декор</span></button>
  <button data-item="rug"><b>Ковёр</b><span>Декор</span></button><button data-item="tv"><b>Телевизор</b><span>Техника</span></button>
@@ -170,6 +170,7 @@ function makeArmchair(){const g=new THREE.Group();cube(g,M.fabric,[0,.5,0],[1.08
 function makeBed(){const g=new THREE.Group();cube(g,M.darkWood,[0,.25,0],[2.12,.32,2.24]);cube(g,M.fabricDark,[0,.5,0],[2.02,.34,2.12]);cube(g,M.linen,[0,.72,.18],[1.94,.18,1.58]);cube(g,M.linen,[0,.84,-.72],[1.88,.24,.48]);cube(g,M.wood,[0,.9,-1.12],[2.16,1.12,.14]);for(const x of [-.53,.53])cube(g,M.ceramic,[x,.9,-.73],[.72,.18,.48]);return g}
 function makeDesk(){const g=new THREE.Group();cube(g,M.wood,[0,.83,0],[1.75,.12,.82]);for(const x of [-.78,.78])for(const z of [-.32,.32])cube(g,M.metal,[x,.4,z],[.055,.8,.055]);cube(g,M.darkWood,[.48,.58,-.16],[.48,.42,.62]);cube(g,M.black,[-.25,1.0,-.17],[.48,.035,.34]);cube(g,M.metal,[-.25,1.13,-.31],[.46,.25,.025]);return g}
 function makeDining(){const g=new THREE.Group();cube(g,M.wood,[0,.78,0],[2.1,.12,1]);for(const x of [-.88,.88])for(const z of [-.36,.36])cube(g,M.darkWood,[x,.38,z],[.09,.76,.09]);return g}
+function makeKitchenIsland(){const g=new THREE.Group();cube(g,M.linen,[0,.48,0],[1.9,.92,.95]);cube(g,M.wood,[0,.98,0],[2.02,.12,1.04]);for(const x of [-.55,.55]){cube(g,M.wood,[x,.48,.485],[.82,.78,.035]);for(const y of [.22,.48,.74])cube(g,M.darkWood,[x,y,.51],[.56,.025,.02])}return g}
 function makeChair(){const g=new THREE.Group();cube(g,M.wood,[0,.53,0],[.55,.12,.55]);cube(g,M.wood,[0,.95,-.22],[.55,.78,.09]);for(const x of [-.22,.22])for(const z of [-.22,.22])cube(g,M.darkWood,[x,.25,z],[.055,.5,.055]);return g}
 function makeWardrobe(){const g=new THREE.Group();cube(g,M.darkWood,[0,1.25,0],[1.65,2.5,.68]);cube(g,M.wood,[-.4,1.25,.36],[.78,2.38,.035]);cube(g,M.wood,[.4,1.25,.36],[.78,2.38,.035]);for(const x of [-.12,.12])geo(g,new THREE.SphereGeometry(.035,12,10),M.metal,[x,1.25,.4]);return g}
 function makeShelf(){const g=new THREE.Group();for(const y of [.15,.75,1.35,1.95])cube(g,M.wood,[0,y,0],[1.35,.07,.34]);for(const x of [-.62,.62])cube(g,M.darkWood,[x,1.05,0],[.08,2.15,.42]);const cs=[0x9c6a50,0x596e7c,0xc0ad8e,0x657a62];for(let i=0;i<9;i++)cube(g,new THREE.MeshStandardMaterial({color:cs[i%4],roughness:.9}),[-.48+(i%3)*.42,.34+Math.floor(i/3)*.6,.02],[.23,.27,.25]);return g}
@@ -177,7 +178,7 @@ function makeLamp(){const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.
 function makePlant(){const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.22,.16,.42,24),M.ceramic,[0,.21,0]);geo(g,new THREE.CylinderGeometry(.035,.05,.9,12),M.wood,[0,.78,0]);for(let i=0;i<9;i++){const a=i*2.399,r=.35+(i%3)*.09;const l=geo(g,new THREE.SphereGeometry(.22,16,12),i%2?M.leaf:M.leaf2,[Math.cos(a)*r,1+(i%4)*.14,Math.sin(a)*r],[.6,1.45,.32]);l.rotation.z=-Math.cos(a)*.5;l.rotation.x=Math.sin(a)*.45}return g}
 function makeRug(){const g=new THREE.Group();cube(g,M.fabricDark,[0,.025,0],[2.5,.05,1.8]);for(let x=-1.05;x<=1.05;x+=.15)cube(g,M.linen,[x,.055,0],[.012,.012,1.55]);return g}
 function makeTV(){const g=new THREE.Group();cube(g,M.black,[0,1.1,0],[1.65,1,.07]);cube(g,M.metal,[0,.56,.05],[.45,.08,.28]);cube(g,new THREE.MeshStandardMaterial({color:0x141d25,roughness:.12,metalness:.2}),[0,1.1,.042],[1.53,.88,.012]);return g}
-const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV]};
+const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
 const gltfLoader=new GLTFLoader();
 const assetDBPromise=new Promise((resolve,reject)=>{
@@ -214,10 +215,12 @@ async function addCustomGLB(blob,opts={}){
 }
 const realisticAssets={
  sofa:{url:'https://cdn.mint.gg/owned-artifacts/d1d3217efc8735f9a2af1183b753145da02687d98370f3b348793dca1dc645bc',axis:'x',target:2.35},
+ armchair:{url:'https://cdn.mint.gg/owned-artifacts/841847e7c55c9317e794197687afa86c17f40d6aa40d994d3bbbc3dee6dede07',axis:'y',target:0.92},
+ kitchenIsland:{url:'https://cdn.mint.gg/owned-artifacts/e1844361708605d32d71da7ffb3f7d5f2e275a3f11685c4eae099519de14400d',axis:'x',target:2.25},
  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'x',target:1.75},
  wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
  shelf:{url:'https://cdn.mint.gg/owned-artifacts/8d285cf96d400bee2737c8490dedbddf211b8f0cbfecb3de5d46c981662bd248',axis:'y',target:2.0},
- lamp:{url:'https://cdn.mint.gg/owned-artifacts/bd6b9b49997659bf914dd8f6aa7c39ef916826fb384be48c9b1906d3649fdd3c',axis:'y',target:0.62},
+ lamp:{url:'https://cdn.mint.gg/owned-artifacts/65c8bb0a8386fbb3398fba39a65fb52b7163667610d7074b5ca606fb1df8128e',axis:'y',target:1.88},
  dining:{url:'https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc',axis:'x',target:2.3},
  chair:{url:'https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f',axis:'y',target:1.08}
 };
@@ -240,7 +243,7 @@ function addItem(type,pos,opts={}){
  return g
 }
 function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,assetId:o.userData.assetId||null,name:o.userData.name||null,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,color:o.userData.customColor||null}))}
-function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['desk',[-4.6,0,-2.5],0,0],['bed',[-4.8,0,2.6],0,0],['wardrobe',[5.1,0,2.4],0,0],['plant',[-6,0,4],0,0],
+function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['kitchenIsland',[0,0,3.9],0,0],['lamp',[-5.7,0,-1.7],0,0],['desk',[-4.6,0,-2.5],0,0],['bed',[-4.8,0,2.6],0,0],['wardrobe',[5.1,0,2.4],0,0],['plant',[-6,0,4],0,0],
  ['bed',[-4.8,3.2,2.5],0,1],['desk',[-4.9,3.2,-2.7],0,1],['wardrobe',[-6,3.2,4.2],0,1],['bed',[4.8,3.2,-2.7],3.14,1],['desk',[4.5,3.2,3.7],3.14,1],['shelf',[1.4,3.2,3.7],0,1],
  ['sofa',[-4.8,-3.2,-2.5],0,2],['plant',[-6,-3.2,4.2],0,2],['shelf',[-4.7,-3.2,3.5],0,2]];
  for(const [t,p,r,l] of a)addItem(t,p,{rotation:r,level:l})}
