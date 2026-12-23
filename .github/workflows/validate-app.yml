@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "styles.css"
+      - "src/**"
       - "tests/**"
       - ".github/workflows/validate-app.yml"
   workflow_dispatch:
@@ -21,22 +23,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Extract and validate browser module
+      - name: Validate HTML, import map and source modules
         run: |
           python - <<'PY'
           import json, re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          modules = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
-          assert len(modules) == 1, f"Expected one browser module, found {len(modules)}"
-          Path("/tmp/home-studio.mjs").write_text(modules[0], encoding="utf-8")
+          modules = re.findall(r'<script type="module" src="([^"]+)"></script>', html)
+          assert modules == ["./src/main.js"], f"Unexpected module entry: {modules}"
+          entry = Path(modules[0].removeprefix("./"))
+          assert entry.is_file(), f"Missing entry module: {entry}"
           imports = re.search(r'<script type="importmap">(.*?)</script>', html, re.S)
           assert imports, "Missing import map"
           json.loads(imports.group(1))
-          assert "id=\"canvasHost\"" in html
-          print("HTML shell and import map: OK")
+          assert "href=\"./styles.css\"" in html
+          assert Path("styles.css").is_file()
+          sources = sorted(Path("src").rglob("*.js"))
+          assert len(sources) >= 3, f"Expected modular source tree, found {len(sources)} modules"
+          print("HTML shell, import map and", len(sources), "source modules: OK")
           PY
-          node --check /tmp/home-studio.mjs
+          while IFS= read -r file; do node --check "$file"; done < <(find src -name '*.js' -type f | sort)
       - name: Cache Playwright browser
         uses: actions/cache@v4
         with:
