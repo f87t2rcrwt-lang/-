@@ -47,7 +47,7 @@
 <header id="topbar">
  <div class="brand">ДОМ МЕЧТЫ <small>3D HOME DESIGN STUDIO</small></div>
  <div id="viewtabs"><button class="tab active" data-view="inside">Интерьер</button><button class="tab" data-view="outside">Фасад</button><button class="tab" id="planBtn">2D-план</button></div>
- <div id="topright"><span class="status" id="saveStatus">Автосохранение</span><button class="toolbtn" id="openLeft">Каталог</button><button class="toolbtn" id="openRight">Свойства</button><button class="toolbtn" id="exportBtn">Экспорт</button><button class="toolbtn" id="importBtn">Импорт</button></div>
+ <div id="topright"><span class="status" id="saveStatus">Автосохранение</span><button class="toolbtn" id="openLeft">Каталог</button><button class="toolbtn" id="openRight">Свойства</button><button class="toolbtn" id="undoBtn" disabled>↶</button><button class="toolbtn" id="redoBtn" disabled>↷</button><button class="toolbtn" id="exportBtn">Экспорт</button><button class="toolbtn" id="importBtn">Импорт</button></div>
 </header>
 <div id="workspace">
 <aside class="panel" id="left">
@@ -182,7 +182,7 @@ loadPBR(M.wood,'oak_veneer_02',[2,1.4]);
 loadPBR(M.darkWood,'oak_veneer_02',[2,1.4]);
 const boxGeo=new THREE.BoxGeometry(1,1,1);let view='inside',level=0,mode='edit',furniture=[],selected=null,wallGroup=null,floorGroup=null,ceilingGroup=null,facadeGroup=null,windowGroups=[],wallMeshes=[],architecture=[],wallOverrides={},customWalls=[],saveTimer=null;
 const keys={},moveKeys={forward:false,back:false,left:false,right:false};const isTouch=mobileDevice;
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();moveHistory(e.shiftKey?1:-1);return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();moveHistory(1);return}keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;for(const k of Object.keys(moveKeys))moveKeys[k]=false});
 let yaw=0,pitch=0,locked=false,orbit={target:new THREE.Vector3(0,1.2,0),radius:14,theta:.7,phi:1.13},pointerStart=null,activePointer=null,drag=null;
@@ -384,6 +384,33 @@ function addItem(type,pos,opts={}){
  return g
 }
 function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,assetId:o.userData.assetId||null,name:o.userData.name||null,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,scale3:o.scale.toArray(),color:o.userData.customColor||null}))}
+
+const historyManager={entries:[],index:-1,restoring:false};
+function projectSnapshot(){return {v:4,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings,lightingSettings}}
+function updateHistoryButtons(){
+ $('#undoBtn').disabled=historyManager.index<=0;
+ $('#redoBtn').disabled=historyManager.index<0||historyManager.index>=historyManager.entries.length-1;
+}
+function recordHistory(){
+ if(historyManager.restoring)return;
+ const snap=JSON.stringify(projectSnapshot());
+ if(historyManager.index>=0&&historyManager.entries[historyManager.index]===snap){updateHistoryButtons();return}
+ historyManager.entries=historyManager.entries.slice(0,historyManager.index+1);
+ historyManager.entries.push(snap);
+ if(historyManager.entries.length>40)historyManager.entries.shift();
+ historyManager.index=historyManager.entries.length-1;
+ updateHistoryButtons();
+}
+async function moveHistory(delta){
+ const next=historyManager.index+delta;
+ if(next<0||next>=historyManager.entries.length)return;
+ const state=JSON.parse(historyManager.entries[next]);
+ historyManager.restoring=true;
+ try{await loadProjectData(state);historyManager.index=next}
+ catch(err){console.error(err);toast('Не удалось восстановить это состояние')}
+ finally{historyManager.restoring=false;updateHistoryButtons()}
+}
+
 function defaults(){const a=[
  ['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],
  ['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['kitchenIsland',[0,0,3.9],0,0],
@@ -611,7 +638,7 @@ function facade(){
  return g;
 }
 function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level??0];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectScaleX').value=o.scale.x;$('#objectScaleY').value=o.scale.y;$('#objectScaleZ').value=o.scale.z;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectY').value=o.position.y;$('#objectZ').value=o.position.z}
-function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:4,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings,lightingSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
+function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:4,level,view,furniture:serialize(),walls:wallOverrides,customWalls,finishes,facadeSettings,lightingSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально';recordHistory()}
 function scheduleSave(){clearTimeout(saveTimer);$('#saveStatus').textContent='Сохранение…';saveTimer=setTimeout(persist,400)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
 const finishes={wall:'#e8e3d8',floor:'#ad8965',wood:'#9a704c'},facadeSettings={wall:'#e4e0d6',wood:'#9b704d',roof:'#303940',scaleX:1,scaleY:1,scaleZ:1,roofPitch:.96};
@@ -755,9 +782,10 @@ async function loadProjectData(d){
   }else addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,scale3:o.scale3,color:o.color});
  }
  if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);if(d.lightingSettings)Object.assign(lightingSettings,d.lightingSettings);applyLighting();
- if(d.walls)wallOverrides=d.walls;if(d.customWalls)customWalls=d.customWalls;level=Number(d.level||0);
+ if(d.walls)wallOverrides=d.walls;if(d.customWalls)customWalls=d.customWalls;level=Number(d.level||0);view=d.view==='outside'?'outside':'inside';
  $('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));
- renderLevel();persist();toast('Проект импортирован');
+ $('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#facadeControls').hidden=view!=='outside';$('#left').style.display=view==='outside'?'none':'';
+ if(view==='outside')renderExterior();else renderLevel();persist();toast('Проект импортирован');
 }
 $('#importFile').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
@@ -774,6 +802,7 @@ $('#importFile').onchange=async e=>{
  }catch(err){console.error(err);toast('Не удалось импортировать. Проверь ZIP проекта и файлы GLB.')}
  e.target.value='';
 };
+$('#undoBtn').onclick=()=>moveHistory(-1);$('#redoBtn').onclick=()=>moveHistory(1);
 $('#planBtn').onclick=togglePlan;
 $('#openLeft').onclick=()=>$('#left').classList.toggle('open');$('#openRight').onclick=()=>$('#right').classList.toggle('open');
 async function restore(){try{
@@ -787,7 +816,7 @@ async function restore(){try{
  }else defaults();
  }catch(e){console.error(e);defaults()}
 }
-await restore();$('#timeOfDay').value=lightingSettings.time;$('#sceneBrightness').value=lightingSettings.brightness;applyLighting();renderLevel();setMode('edit');
+await restore();$('#timeOfDay').value=lightingSettings.time;$('#sceneBrightness').value=lightingSettings.brightness;applyLighting();renderLevel();setMode('edit');persist();
 
 function canWalkTo(x,z){
  const radius=.22,y=camera.position.y;
