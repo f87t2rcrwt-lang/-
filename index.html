@@ -393,8 +393,24 @@ function addFloatingStairs(parent,base){
 function buildRoom(f){
  activeBase=f===0?0:f===1?3.2:-3.2;wallMeshes=[];architecture=[];windowGroups=[];wallGroup=group();floorGroup=group();
  floorSurface(floorGroup,0,0,15,12,M.floor,activeBase-.12);
- makeWall(wallGroup,-7.42,0,.16,12);makeWall(wallGroup,7.42,0,.16,12);makeWall(wallGroup,0,-5.92,15,.16);makeWall(wallGroup,-1.85,5.92,11.3,.16);makeWall(wallGroup,6.35,5.92,2.15,.16);
- for(let x=-5.4;x<=5.4;x+=2.7)addWindow(wallGroup,x,activeBase+1.55,-5.81,2.15,1.85);
+ makeWall(wallGroup,-7.42,0,.16,12);makeWall(wallGroup,7.42,0,.16,12);
+ // Garden elevation: five window openings are cut into the wall, not placed over a solid surface.
+ const windowXs=[-5.4,-2.7,0,2.7,5.4],windowW=2.15,windowBottom=.62,windowTop=2.48;
+ let wallCursor=-7.42;
+ const addWallPiece=(x,y,z,w,h,d)=>{
+  if(w<=.02||h<=.02)return;
+  const panel=cube(wallGroup,M.wall,[x,y,z],[w,h,d]);wallMeshes.push(panel);return panel;
+ };
+ for(const x of windowXs){
+  const left=x-windowW/2,right=x+windowW/2;
+  addWallPiece((wallCursor+left)/2,activeBase+1.525,-5.92,left-wallCursor,3.05,.16);
+  addWallPiece(x,activeBase+windowBottom/2,-5.92,windowW,windowBottom,.16);
+  addWallPiece(x,activeBase+(windowTop+3.05)/2,-5.92,windowW,3.05-windowTop,.16);
+  addWindow(wallGroup,x,activeBase+(windowBottom+windowTop)/2,-5.81,windowW,windowTop-windowBottom);
+  wallCursor=right;
+ }
+ addWallPiece((wallCursor+7.42)/2,activeBase+1.525,-5.92,7.42-wallCursor,3.05,.16);
+ makeWall(wallGroup,-1.85,5.92,11.3,.16);makeWall(wallGroup,6.35,5.92,2.15,.16);
  if(f===0){
   makeWall(wallGroup,-2.55,-2.95,.14,5.8);makeWall(wallGroup,-4.92,1.25,4.75,.14);makeWall(wallGroup,-.12,1.25,4.85,.14);makeWall(wallGroup,2.65,2.95,.14,5.7);makeWall(wallGroup,4.95,-1.25,4.8,.14);makeWall(wallGroup,5.55,-3.65,3.7,.14);
   addLabel(wallGroup,'ГОСТИНАЯ',0,-2.6,activeBase);addLabel(wallGroup,'КАБИНЕТ МАМЫ',-5,3.3,activeBase);addLabel(wallGroup,'ЗОНА МАМЫ',-5,-2.7,activeBase);addLabel(wallGroup,'ГОСТЕВАЯ',5,3.5,activeBase);addLabel(wallGroup,'КУХНЯ · СТОЛОВАЯ',0,2.2,activeBase);
