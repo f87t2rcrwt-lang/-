@@ -62,7 +62,7 @@
  <button data-item="rug"><b>Ковёр</b><span>Декор</span></button><button data-item="tv"><b>Телевизор</b><span>Техника</span></button>
  </div></div>
  <div class="section"><h3>Материалы интерьера</h3><div class="field"><label>Стены</label><div class="swatches" id="wallSwatches"></div></div><div class="field"><label>Пол</label><div class="swatches" id="floorSwatches"></div></div><div class="field"><label>Дерево</label><div class="swatches" id="woodSwatches"></div></div></div>
- <div class="section"><h3>Расстановка</h3><button class="action" id="resetLayout">↺ Исходная мебель</button><button class="action" id="clearFurniture">Очистить этот этаж</button></div>
+ <div class="section"><h3>Расстановка</h3><button class="action" id="importModelBtn">＋ Импортировать свою 3D-модель (.GLB)</button><button class="action" id="resetLayout">↺ Исходная мебель</button><button class="action" id="clearFurniture">Очистить этот этаж</button></div>
 </aside>
 <main id="viewport"><div id="canvasHost"></div><div id="sceneLabel">ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ</div>
  <div id="mobilePad"><button data-move="forward" style="grid-column:2;grid-row:1">↑</button><button data-move="left" style="grid-column:1;grid-row:2">←</button><button data-move="back" style="grid-column:2;grid-row:2">↓</button><button data-move="right" style="grid-column:3;grid-row:2">→</button></div>
@@ -86,13 +86,14 @@
  <div class="section"><h3>Файл проекта</h3><button class="action" id="saveNow">Сохранить сейчас</button><p style="font-size:9px;color:var(--muted);line-height:1.5">Экспортируй JSON, чтобы перенести проект на другое устройство. Локальное автосохранение работает отдельно на каждом устройстве.</p></div>
 </aside>
 </div></div>
-<input id="importFile" type="file" accept=".json,application/json">
+<input id="importFile" type="file" accept=".zip,.json,application/zip,application/json"><input id="modelFile" type="file" accept=".glb,model/gltf-binary">
 <div id="loading"><div class="card"><b>Загружаем архитектурную сцену</b><br>Готовим освещение, материалы и интерьер<div class="bar"><i></i></div></div></div>
 <script type="module">
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const host=$('#canvasHost'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca8a7);scene.fog=new THREE.Fog(0x9ca8a7,35,85);
 const camera=new THREE.PerspectiveCamera(62,1,.1,160);
@@ -179,6 +180,38 @@ function makeTV(){const g=new THREE.Group();cube(g,M.black,[0,1.1,0],[1.65,1,.07
 const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
 const gltfLoader=new GLTFLoader();
+const assetDBPromise=new Promise((resolve,reject)=>{
+ const request=indexedDB.open('dreamHouseStudioAssets',1);
+ request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('glb'))request.result.createObjectStore('glb')};
+ request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+});
+async function putGLB(id,blob){
+ const db=await assetDBPromise;return new Promise((resolve,reject)=>{
+  const tx=db.transaction('glb','readwrite');tx.objectStore('glb').put(blob,id);
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);
+ });
+}
+async function getGLB(id){
+ if(!id)return null;const db=await assetDBPromise;return new Promise((resolve,reject)=>{
+  const tx=db.transaction('glb','readonly'),req=tx.objectStore('glb').get(id);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });
+}
+function parseGLB(blob){
+ return blob.arrayBuffer().then(buffer=>new Promise((resolve,reject)=>gltfLoader.parse(buffer,'',resolve,reject)));
+}
+async function addCustomGLB(blob,opts={}){
+ const parsed=await parseGLB(blob),model=parsed.scene;
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
+ model.position.set(-center.x,-bounds.min.y,-center.z);
+ const root=new THREE.Group();root.add(model);
+ root.position.set(...(opts.position||[0,level===0?0:level===1?3.2:-3.2,0]));
+ root.rotation.y=opts.rotation||0;root.scale.setScalar(opts.scale||1);
+ root.userData={editable:true,id:opts.id||crypto.randomUUID(),assetId:opts.assetId||crypto.randomUUID(),type:'custom-glb',name:opts.name||'Моя 3D-модель',category:'Импортированная модель',level:opts.level??level,customColor:opts.color||null};
+ if(opts.color)itemColor(root,opts.color);
+ scene.add(root);furniture.push(root);return root;
+}
 const realisticAssets={
  sofa:{url:'https://cdn.mint.gg/owned-artifacts/d1d3217efc8735f9a2af1183b753145da02687d98370f3b348793dca1dc645bc',axis:'x',target:2.35},
  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'x',target:1.75},
@@ -206,7 +239,7 @@ function addItem(type,pos,opts={}){
  },undefined,()=>{g.userData.assetLoaded=false});
  return g
 }
-function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,color:o.userData.customColor||null}))}
+function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,assetId:o.userData.assetId||null,name:o.userData.name||null,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,color:o.userData.customColor||null}))}
 function defaults(){const a=[['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['desk',[-4.6,0,-2.5],0,0],['bed',[-4.8,0,2.6],0,0],['wardrobe',[5.1,0,2.4],0,0],['plant',[-6,0,4],0,0],
  ['bed',[-4.8,3.2,2.5],0,1],['desk',[-4.9,3.2,-2.7],0,1],['wardrobe',[-6,3.2,4.2],0,1],['bed',[4.8,3.2,-2.7],3.14,1],['desk',[4.5,3.2,3.7],3.14,1],['shelf',[1.4,3.2,3.7],0,1],
  ['sofa',[-4.8,-3.2,-2.5],0,2],['plant',[-6,-3.2,4.2],0,2],['shelf',[-4.7,-3.2,3.5],0,2]];
@@ -305,12 +338,73 @@ $('#toggleWindows').onclick=()=>{const show=windowMeshes.some(o=>o.visible);wind
 $('#resetLayout').onclick=()=>{if(!confirm('Вернуть стандартную расстановку?'))return;furniture.forEach(o=>scene.remove(o));furniture=[];defaults();renderLevel();scheduleSave();toast('Расстановка восстановлена')};
 $('#clearFurniture').onclick=()=>{furniture.filter(o=>o.userData.level===level).forEach(o=>{scene.remove(o);furniture.splice(furniture.indexOf(o),1)});updateInspector(null);scheduleSave();toast('Мебель удалена с этажа')};
 $('#saveNow').onclick=()=>{persist();toast('Проект сохранён в этом браузере')};
-$('#exportBtn').onclick=()=>{const d={v:2,level,view,furniture:serialize(),walls:wallOverrides,finishes,facadeSettings};const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dom-mechty-project.json';a.click();URL.revokeObjectURL(url);toast('Проект экспортирован')};
+$('#exportBtn').onclick=async()=>{
+ try{
+  const zip=new JSZip(),items=serialize(),d={v:3,level,view,furniture:items,walls:wallOverrides,finishes,facadeSettings};
+  zip.file('project.json',JSON.stringify(d,null,2));
+  for(const item of items.filter(x=>x.type==='custom-glb')){
+   const blob=await getGLB(item.assetId);if(blob)zip.file('assets/'+item.assetId+'.glb',blob);
+  }
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5}});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='dom-mechty-project.zip';a.click();URL.revokeObjectURL(url);toast('Проект и 3D-модели экспортированы');
+ }catch(err){console.error(err);toast('Не удалось экспортировать проект')}
+};
 $('#importBtn').onclick=()=>$('#importFile').click();
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.furniture))throw Error();furniture.forEach(o=>scene.remove(o));furniture=[];for(const o of d.furniture)addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color});if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);if(d.walls)wallOverrides=d.walls;level=Number(d.level||0);$$('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));renderLevel();persist();toast('Проект импортирован')}catch(err){toast('Не удалось прочитать файл проекта')}e.target.value=''};
+$('#importModelBtn').onclick=()=>$('#modelFile').click();
+$('#modelFile').onchange=async e=>{
+ const files=[...e.target.files];if(!files.length)return;
+ for(const f of files){
+  try{
+   const assetId=crypto.randomUUID();await putGLB(assetId,f);
+   const item=await addCustomGLB(f,{assetId,name:f.name.replace(/\.glb$/i,'')});
+   updateInspector(item);toast('3D-модель добавлена в сцену');
+  }catch(err){console.error(err);toast('Не удалось загрузить GLB')}
+ }
+ scheduleSave();e.target.value='';
+};
+async function loadProjectData(d){
+ if(!Array.isArray(d.furniture))throw Error('invalid project');
+ furniture.forEach(o=>scene.remove(o));furniture=[];
+ for(const o of d.furniture){
+  if(o.type==='custom-glb'){
+   let blob=await getGLB(o.assetId);
+   if(!blob)throw Error('missing asset '+o.assetId);
+   await addCustomGLB(blob,{id:o.id,assetId:o.assetId,name:o.name,level:o.level,position:o.position,rotation:o.rotation,scale:o.scale,color:o.color});
+  }else addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color});
+ }
+ if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);
+ if(d.walls)wallOverrides=d.walls;level=Number(d.level||0);
+ $('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));
+ renderLevel();persist();toast('Проект импортирован');
+}
+$('#importFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  let d;
+  if(f.name.toLowerCase().endsWith('.zip')){
+   const zip=await JSZip.loadAsync(f);const project=zip.file('project.json');if(!project)throw Error('project.json missing');
+   d=JSON.parse(await project.async('text'));
+   for(const item of d.furniture.filter(x=>x.type==='custom-glb')){
+    const asset=zip.file('assets/'+item.assetId+'.glb');if(asset)await putGLB(item.assetId,await asset.async('blob'));
+   }
+  }else d=JSON.parse(await f.text());
+  await loadProjectData(d);
+ }catch(err){console.error(err);toast('Не удалось импортировать. Проверь ZIP проекта и файлы GLB.')}
+ e.target.value='';
+};
 $('#openLeft').onclick=()=>$('#left').classList.toggle('open');$('#openRight').onclick=()=>$('#right').classList.toggle('open');
-function restore(){try{const d=JSON.parse(localStorage.getItem('dreamHouseStudio')||'null');if(d&&Array.isArray(d.furniture)){d.furniture.forEach(o=>addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color}));if(d.walls)wallOverrides=d.walls;if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);level=Number(d.level||0)}else defaults()}catch(e){defaults()}}
-restore();renderLevel();setMode('edit');
+async function restore(){try{
+ const d=JSON.parse(localStorage.getItem('dreamHouseStudio')||'null');
+ if(d&&Array.isArray(d.furniture)){
+  for(const o of d.furniture){
+   if(o.type==='custom-glb'){const blob=await getGLB(o.assetId);if(blob)await addCustomGLB(blob,{id:o.id,assetId:o.assetId,name:o.name,level:o.level,position:o.position,rotation:o.rotation,scale:o.scale,color:o.color})}
+   else addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color});
+  }
+  if(d.walls)wallOverrides=d.walls;if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);level=Number(d.level||0);
+ }else defaults();
+ }catch(e){console.error(e);defaults()}
+}
+await restore();renderLevel();setMode('edit');
 
 function canWalkTo(x,z){
  const radius=.22,y=camera.position.y;
