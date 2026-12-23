@@ -731,7 +731,7 @@ function planePoint(ev,yOverride=null){const r=host.getBoundingClientRect();poin
 function orbitCamera(){const t=orbit.target,r=orbit.radius,p=orbit.phi,a=orbit.theta;camera.position.set(t.x+r*Math.sin(p)*Math.sin(a),t.y+r*Math.cos(p),t.z+r*Math.sin(p)*Math.cos(a));camera.lookAt(t)}
 const roomStops={
   0:[
-   {id:'entry',name:'Прихожая / вход',x:0,z:4.7,yaw:0},
+   {id:'entry',name:'Прихожая / вход',x:-1.85,z:4.65,yaw:0},
    {id:'living',name:'Гостиная',x:.1,z:-.5,yaw:0},
    {id:'kitchen',name:'Кухня и столовая',x:-.2,z:2.55,yaw:0},
    {id:'motherOffice',name:'Кабинет мамы',x:-6.2,z:2.2,yaw:0},
