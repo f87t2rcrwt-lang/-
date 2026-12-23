@@ -10,7 +10,7 @@
 .brand{font-size:15px;font-weight:800;white-space:nowrap;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:9px;font-weight:500;letter-spacing:.16em;margin-top:2px}
 #viewtabs{display:flex;gap:5px;margin-left:10px}.tab,.toolbtn,.action,.catalog button,.swatch{border:1px solid var(--line);border-radius:9px;color:var(--text);background:#24313b;padding:8px 11px;font-size:12px}
 .tab.active,.toolbtn.active,.mode.active,.action.primary{background:var(--gold);border-color:var(--gold);color:#17212a;font-weight:750}
-#topright{margin-left:auto;display:flex;align-items:center;gap:6px}.status{font-size:10px;color:var(--muted)}
+#topright{margin-left:auto;display:flex;align-items:center;gap:6px}.status{font-size:10px;color:var(--muted)}#assetStatus{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #workspace{min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 255px}
 .panel{z-index:4;min-height:0;overflow:auto;background:var(--panel);border-right:1px solid var(--line);scrollbar-width:thin}
 #right{border:0;border-left:1px solid var(--line)}
@@ -35,7 +35,7 @@
 #loading{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(140deg,#121a20,#25323a);font-size:13px;color:#eee}#loading .card{max-width:320px;text-align:center;padding:24px;line-height:1.6}#loading .bar{height:3px;background:#ffffff20;border-radius:9px;overflow:hidden;margin-top:12px}#loading .bar i{display:block;width:38%;height:100%;background:var(--gold);animation:load 1.2s ease-in-out infinite alternate}@keyframes load{to{width:93%}}
 #importFile{display:none}
 @media(max-width:1050px){#workspace{grid-template-columns:220px minmax(0,1fr) 225px}.brand{font-size:13px}}
-@media(max-width:760px){#app{grid-template-rows:50px 1fr}#topbar{padding:0 8px;gap:6px}.brand{font-size:11px}.brand small{font-size:7px}#viewtabs{margin-left:3px;gap:3px}.tab{padding:6px 7px;font-size:9px}#topright .status{display:none}#topright .toolbtn{padding:6px 7px;font-size:9px}
+@media(max-width:760px){#app{grid-template-rows:50px 1fr}#topbar{padding:0 8px;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#topbar::-webkit-scrollbar{display:none}#topright{flex-shrink:0}.brand{font-size:11px}.brand small{font-size:7px}#viewtabs{margin-left:3px;gap:3px}.tab{padding:6px 7px;font-size:9px}#topright .status{display:none}#topright .toolbtn{padding:6px 7px;font-size:9px}
 #workspace{grid-template-columns:minmax(0,1fr)}#viewport{grid-row:1;grid-column:1}.panel{position:absolute;top:54px;bottom:60px;width:min(290px,86vw);box-shadow:0 12px 40px #0006;transition:transform .2s}#left{left:0;transform:translateX(-105%)}#right{right:0;transform:translateX(105%)}#left.open,#right.open{transform:translateX(0)}
 #mobilePad{display:grid}#mobileHint{display:block}#modebar{bottom:8px}.mode{padding:9px 12px!important;font-size:10px!important}#sceneLabel{top:7px;font-size:9px}}
 @media(max-width:390px){.brand small{display:none}#viewtabs .tab{padding:6px 5px}#topright .toolbtn{padding:5px 6px}}
@@ -47,7 +47,7 @@
 <header id="topbar">
  <div class="brand">ДОМ МЕЧТЫ <small>3D HOME DESIGN STUDIO</small></div>
  <div id="viewtabs"><button class="tab active" data-view="inside">Интерьер</button><button class="tab" data-view="outside">Фасад</button><button class="tab" id="planBtn">2D-план</button></div>
- <div id="topright"><span class="status" id="saveStatus">Автосохранение</span><button class="toolbtn" id="openLeft">Каталог</button><button class="toolbtn" id="openRight">Свойства</button><button class="toolbtn" id="undoBtn" disabled>↶</button><button class="toolbtn" id="redoBtn" disabled>↷</button><button class="toolbtn" id="exportBtn">Экспорт</button><button class="toolbtn" id="importBtn">Импорт</button></div>
+ <div id="topright"><span class="status" id="saveStatus">Автосохранение</span><span class="status" id="assetStatus">3D-модели: загрузка…</span><button class="toolbtn" id="openLeft">Каталог</button><button class="toolbtn" id="openRight">Свойства</button><button class="toolbtn" id="undoBtn" disabled>↶</button><button class="toolbtn" id="redoBtn" disabled>↷</button><button class="toolbtn" id="exportBtn">Экспорт</button><button class="toolbtn" id="importBtn">Импорт</button></div>
 </header>
 <div id="workspace">
 <aside class="panel" id="left">
@@ -316,6 +316,12 @@ function makePool(){
 const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV],kitchenCabinet:['Кухонный модуль','Кухня',makeKitchenCabinet],door:['Межкомнатная дверь','Архитектура',makeDoor],bathtub:['Ванна','Санузел',makeBathtub],shower:['Душевая кабина','Санузел',makeShower],sink:['Раковина','Санузел',makeSink],toilet:['Унитаз','Санузел',makeToilet],sauna:['Сауна','SPA',makeSauna],pool:['Бассейн 3 × 5 м','SPA',makePool]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
 const gltfLoader=new GLTFLoader();
+const assetLoadStats={pending:0,loaded:0,failed:0};
+function refreshAssetStatus(){
+ const el=$('#assetStatus');if(!el)return;
+ el.textContent=assetLoadStats.pending?'3D-модели: загружаются '+assetLoadStats.pending:'3D-модели: '+assetLoadStats.loaded+' готовы'+(assetLoadStats.failed?' · ошибок '+assetLoadStats.failed:'');
+ el.title='Загружено: '+assetLoadStats.loaded+'; не загрузилось: '+assetLoadStats.failed+'; в очереди: '+assetLoadStats.pending;
+}
 const assetDBPromise=new Promise((resolve,reject)=>{
  const request=indexedDB.open('dreamHouseStudioAssets',1);
  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('glb'))request.result.createObjectStore('glb')};
@@ -349,21 +355,16 @@ async function addCustomGLB(blob,opts={}){
  houseRoot.add(root);furniture.push(root);return root;
 }
 const realisticAssets={
- sofa:{url:'https://cdn.mint.gg/owned-artifacts/58e53795ff358bf8a96751020a9ccd4b704246f42f0f102adbbe83a0c46e5b91',axis:'x',target:2.35},
- armchair:{url:'https://cdn.mint.gg/owned-artifacts/841847e7c55c9317e794197687afa86c17f40d6aa40d994d3bbbc3dee6dede07',axis:'y',target:0.92},
- kitchenIsland:{url:'https://cdn.mint.gg/owned-artifacts/e1844361708605d32d71da7ffb3f7d5f2e275a3f11685c4eae099519de14400d',axis:'x',target:2.25},
- bed:{url:'https://cdn.mint.gg/owned-artifacts/ab8cfdd542499444cb7c30c16e6d335ee44533845524d0958ea6e2c5e42ac34f',axis:'x',target:1.95},
- wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
- shelf:{url:'https://cdn.mint.gg/owned-artifacts/8d285cf96d400bee2737c8490dedbddf211b8f0cbfecb3de5d46c981662bd248',axis:'y',target:2.0},
- lamp:{url:'https://cdn.mint.gg/owned-artifacts/65c8bb0a8386fbb3398fba39a65fb52b7163667610d7074b5ca606fb1df8128e',axis:'y',target:1.88},
- dining:{url:'https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc',axis:'x',target:2.3},
- chair:{url:'https://cdn.mint.gg/owned-artifacts/89ffe4f75269ff5171f17dc25fa1fd1eba88c22a0a1c57f2d0e73e8347214396',axis:'y',target:.95},
- kitchenCabinet:{url:'https://cdn.mint.gg/owned-artifacts/4fee1d8ad316fe68c8e2884a360590f4884278db11189fd7e29e669b66a50543',axis:'y',target:.9},
- door:{url:'https://cdn.mint.gg/owned-artifacts/3388187433d9318cefbc376e54381093cfcbbc2c5ff5b4526cc4f42f60ece1e1',axis:'y',target:2.08},
- bathtub:{url:'https://cdn.mint.gg/owned-artifacts/302f97efb09e0cd6852d8c1b64ceb3beb027db0ec27a2624dcdee6df29a763f8',axis:'x',target:1.7},
- shower:{url:'https://cdn.mint.gg/owned-artifacts/e3373d54981c200225c42989c8ea05450cb0d13deb7e316635de0f0c8d601264',axis:'y',target:2.0},
- sink:{url:'https://cdn.mint.gg/owned-artifacts/ec7f30804df1d1d91e8660634fefb6406b5a07ba28e62e20b53e7993d099e2ce',axis:'y',target:.85},
- toilet:{url:'https://cdn.mint.gg/owned-artifacts/056ffb58e30d86aed2e24926770f91b96745c662cf30c6e5a03c1b8ad5021c37',axis:'y',target:.8}
+  // CC0 GLB furniture with embedded PBR textures. Sources: ASSET-SOURCES.md.
+  sofa:{url:'https://cdn.mint.gg/owned-artifacts/f1f7c923436819e6b5b1126294127dc9a7738f69599c15080b4e4c28db3a6277',axis:'x',target:2.25},
+  armchair:{url:'https://cdn.mint.gg/owned-artifacts/5833f4b6021f780e018a44eeb9d835330bdb0bcbba3432cf1b1750e9f37551df',axis:'x',target:1.02},
+  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'z',target:2.0},
+  desk:{url:'https://cdn.mint.gg/owned-artifacts/9bb844a2f150c19fcf45c078df15cde55d60129d944eb562985481d6168b0928',axis:'x',target:1.65},
+  dining:{url:'https://cdn.mint.gg/owned-artifacts/3544d3fc20dbc9f1b8d5ac12a1d37a9ea9c408cf86e218cfeed1073ef5542b67',axis:'x',target:2.0},
+  chair:{url:'https://mint.gg/examples/library-imports/leather-dining-chair.glb',axis:'y',target:.96},
+  wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
+  shelf:{url:'https://cdn.mint.gg/owned-artifacts/11333212a8cabe9bd1c0249d6a2780733c432ae72b73a4c4e452a8a45c2ae1f9',axis:'y',target:1.9},
+  kitchenCabinet:{url:'https://cdn.mint.gg/owned-artifacts/4fee1d8ad316fe68c8e2884a360590f4884278db11189fd7e29e669b66a50543',axis:'y',target:1.45}
 };
 function addItem(type,pos,opts={}){
  const d=defs[type];if(!d)return null;
@@ -373,14 +374,25 @@ function addItem(type,pos,opts={}){
  if(opts.color)itemColor(g,opts.color);
  houseRoot.add(g);furniture.push(g);
  const asset=realisticAssets[type];
- if(asset)gltfLoader.load(asset.url,(result)=>{
-  if(!scene.getObjectById(g.id))return;
-  const model=result.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const factor=asset.target/size[asset.axis==='x'?'x':'y'];model.scale.setScalar(factor);
-  model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
-  g.remove(fallback);g.add(model);g.userData.assetLoaded=true;
-  if(g.userData.customColor)itemColor(g,g.userData.customColor);
- },undefined,()=>{g.userData.assetLoaded=false});
+ if(asset){
+  assetLoadStats.pending++;refreshAssetStatus();
+  gltfLoader.load(asset.url,(result)=>{
+   assetLoadStats.pending=Math.max(0,assetLoadStats.pending-1);assetLoadStats.loaded++;refreshAssetStatus();
+   if(!scene.getObjectById(g.id))return;
+   const model=result.scene;model.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const axis=asset.axis||'x',factor=asset.target/size[axis];
+   model.scale.setScalar(factor);
+   model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
+   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   g.remove(fallback);g.add(model);g.userData.assetLoaded=true;g.userData.assetSource=asset.url;
+   if(g.userData.customColor)itemColor(g,g.userData.customColor);
+  },undefined,(error)=>{
+   assetLoadStats.pending=Math.max(0,assetLoadStats.pending-1);assetLoadStats.failed++;
+   g.userData.assetLoaded=false;g.userData.assetError=true;
+   console.warn('3D model failed to load:',type,asset.url,error);refreshAssetStatus();
+  });
+ }
  return g
 }
 function serialize(){return furniture.map(o=>({id:o.userData.id,type:o.userData.type,assetId:o.userData.assetId||null,name:o.userData.name||null,level:o.userData.level,position:o.position.toArray(),rotation:o.rotation.y,scale:o.scale.x,scale3:o.scale.toArray(),color:o.userData.customColor||null}))}
