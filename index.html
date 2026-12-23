@@ -157,6 +157,9 @@ loadPBR(M.wood,'oak_veneer_02',[2,1.4]);
 loadPBR(M.darkWood,'oak_veneer_02',[2,1.4]);
 const boxGeo=new THREE.BoxGeometry(1,1,1);let view='inside',level=0,mode='edit',furniture=[],selected=null,wallGroup=null,floorGroup=null,ceilingGroup=null,facadeGroup=null,windowGroups=[],wallMeshes=[],architecture=[],wallOverrides={},customWalls=[],saveTimer=null;
 const keys={},moveKeys={forward:false,back:false,left:false,right:false};const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+window.addEventListener('keyup',e=>{keys[e.code]=false});
+window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;for(const k of Object.keys(moveKeys))moveKeys[k]=false});
 let yaw=0,pitch=0,locked=false,orbit={target:new THREE.Vector3(0,1.2,0),radius:14,theta:.7,phi:1.13},pointerStart=null,activePointer=null,drag=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),hitPoint=new THREE.Vector3();let activeBase=0;
 function cube(parent,mat,pos,size){const m=new THREE.Mesh(boxGeo,mat);m.position.set(...pos);m.scale.set(...size);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -380,14 +383,14 @@ function buildRoom(f){
   const water=new THREE.MeshPhysicalMaterial({color:0x78a9ad,metalness:.1,roughness:.12,transparent:true,opacity:.76});cube(wallGroup,water,[4.9,activeBase+.08,3.75],[3.2,.08,4.7]);
  }
  for(const cw of customWalls.filter(w=>w.level===f))makeWall(wallGroup,cw.x,cw.z,cw.w,cw.d,cw.h,M.wall,{id:cw.id,custom:true});
- if(f===0||f===2){const stair=addFloatingStairs(wallGroup,activeBase);stair.userData={editable:true,kind:'staircase',id:'STAIR_'+f,name:'Лестница',category:'Архитектура',level:f};architecture.push(stair)}
+ if(f===0||f===2){const stair=addFloatingStairs(wallGroup,activeBase);stair.userData={editable:true,kind:'staircase',id:'STAIR_'+f,name:'Лестница',category:'Архитектура',level:f};const saved=wallOverrides[stair.userData.id];if(saved){if(saved.position)stair.position.fromArray(saved.position);if(saved.rotation!==undefined)stair.rotation.y=saved.rotation;if(saved.scale)stair.scale.fromArray(saved.scale);if(saved.hidden)stair.visible=false}architecture.push(stair)}
  ceilingGroup=group();
  const ceiling=geo(ceilingGroup,new THREE.PlaneGeometry(15,12),new THREE.MeshStandardMaterial({map:tex.wall,color:0xe9e5dc,roughness:.94,side:THREE.DoubleSide}),[0,activeBase+3.08,0]);ceiling.rotation.x=-Math.PI/2;
  ceilingLights(ceilingGroup,activeBase);ceilingGroup.visible=mode==='walk';
 }
 function facade(){
  windowGroups=[];architecture=[];
- const g=group();facadeGroup=g;const wall=new THREE.MeshStandardMaterial({color:0xe4e0d6,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x303940,roughness:.56,metalness:.2}),wood=new THREE.MeshStandardMaterial({color:0x9b704d,roughness:.7}),stone=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.9}),roofMat=new THREE.MeshStandardMaterial({color:0x303940,roughness:.48,metalness:.25,side:THREE.DoubleSide});
+ const g=group();facadeGroup=g;const wall=new THREE.MeshStandardMaterial({color:facadeSettings.wall,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.56,metalness:.2}),wood=new THREE.MeshStandardMaterial({color:facadeSettings.wood,roughness:.7}),stone=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.9}),roofMat=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.48,metalness:.25,side:THREE.DoubleSide});
  loadPBR(wall,'white_plaster_02',[2.5,1.8]);loadPBR(wood,'oak_veneer_02',[2,1.4]);
  g.userData={wall,dark,wood,stone,roofMat};
  cube(g,wall,[0,1.6,0],[14.5,3.2,11.5]);cube(g,wall,[0,4.85,0],[14.5,3.25,11.5]);cube(g,dark,[0,3.25,0],[14.8,.16,11.8]);cube(g,stone,[0,.42,0],[14.65,.8,11.65]);
@@ -451,9 +454,9 @@ swatches('#exteriorWoodSwatches',[{n:'Натур.',c:'#9b704d'},{n:'Тёмный
 swatches('#roofSwatches',[{n:'Графит',c:'#303940'},{n:'Чёрный',c:'#1e2428'},{n:'Коричн.',c:'#55463a'},{n:'Серый',c:'#858887'}],c=>{facadeSettings.roof=c;if(facadeGroup)facadeGroup.userData.roofMat.color.set(c);persist()});
 function addFurniture(type){const b=level===0?0:level===1?3.2:-3.2;const o=addItem(type,[0,b,0],{level});setMode('edit');updateInspector(o);scheduleSave();toast(o.userData.name+' добавлен: перетащи в нужное место')}
 $$('[data-item]').forEach(b=>b.onclick=()=>addFurniture(b.dataset.item));
-function selectDelete(){if(!selected)return;const isWall=selected.userData.kind==='wall';if(isWall){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(isWall?'Перегородка скрыта':'Предмет удалён')}
+function selectDelete(){if(!selected)return;const architectural=['wall','window','staircase'].includes(selected.userData.kind);if(architectural){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(architectural?'Архитектурный элемент скрыт':'Предмет удалён')}
 $('#deleteItem').onclick=selectDelete;
-$('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='wall'){toast('Перегородку можно перемещать, менять размер и скрывать');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
+$('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='window'){const o=selected.clone(true);o.userData={...u,id:'COPY_'+crypto.randomUUID(),name:u.name+' (копия)'};o.position.x+=1.0;selected.parent.add(o);architecture.push(o);windowGroups.push(o);updateInspector(o);scheduleSave();return}if(u.kind==='wall'||u.kind==='staircase'){toast('Этот элемент можно перемещать и изменять размер');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
 $('#objectColor').oninput=e=>{if(selected){itemColor(selected,e.target.value);scheduleSave()}};
 $('#objectScale').oninput=e=>{if(selected){selected.scale.setScalar(+e.target.value);$('#objectScaleX').value=selected.scale.x;$('#objectScaleY').value=selected.scale.y;$('#objectScaleZ').value=selected.scale.z;scheduleSave()}};
 $('#objectScaleX').oninput=e=>{if(selected){selected.scale.x=+e.target.value;scheduleSave()}};
