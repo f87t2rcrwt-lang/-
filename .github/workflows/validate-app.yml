@@ -7,9 +7,15 @@ on:
       - "tests/**"
       - ".github/workflows/validate-app.yml"
   workflow_dispatch:
+
+concurrency:
+  group: home-studio-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,11 +37,16 @@ jobs:
           print("HTML shell and import map: OK")
           PY
           node --check /tmp/home-studio.mjs
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-home-studio-chromium-v1
       - name: Install browser test dependencies
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Run desktop and mobile browser smoke tests
         run: |
           mkdir -p artifacts
