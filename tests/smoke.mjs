@@ -24,7 +24,7 @@ async function watch(page, label) {
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await watch(desktop, "desktop");
-  await desktop.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await desktop.goto("http://127.0.0.1:4173/index.html", { waitUntil: "commit", timeout: 60000 });
   await desktop.locator("#canvasHost canvas").waitFor({ timeout: 30000 });
   await desktop.locator("#loading").waitFor({ state: "hidden", timeout: 60000 });
   await desktop.waitForFunction(() => {
@@ -59,7 +59,7 @@ try {
     hasTouch: true,
   });
   await watch(mobile, "mobile");
-  await mobile.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await mobile.goto("http://127.0.0.1:4173/index.html", { waitUntil: "commit", timeout: 60000 });
   await mobile.locator("#canvasHost canvas").waitFor({ timeout: 30000 });
   await mobile.locator("#loading").waitFor({ state: "hidden", timeout: 60000 });
   await mobile.waitForFunction(() => {
