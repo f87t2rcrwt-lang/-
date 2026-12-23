@@ -59,7 +59,7 @@
  <button data-item="dining"><b>Обеденный стол</b><span>Столовая</span></button><button data-item="kitchenIsland"><b>Кухонный остров</b><span>Кухня</span></button><button data-item="chair"><b>Стул</b><span>Столовая</span></button><button data-item="kitchenCabinet"><b>Кухонный модуль</b><span>Кухня</span></button><button data-item="door"><b>Дверь</b><span>Архитектура</span></button>
  <button data-item="wardrobe"><b>Шкаф</b><span>Хранение</span></button><button data-item="bathtub"><b>Ванна</b><span>Санузел</span></button><button data-item="shower"><b>Душевая</b><span>Санузел</span></button><button data-item="sink"><b>Раковина</b><span>Санузел</span></button><button data-item="toilet"><b>Унитаз</b><span>Санузел</span></button><button data-item="sauna"><b>Сауна</b><span>SPA</span></button><button data-item="pool"><b>Бассейн 3 × 5</b><span>SPA</span></button><button data-item="shelf"><b>Стеллаж</b><span>Хранение</span></button>
  <button data-item="lamp"><b>Торшер</b><span>Свет</span></button><button data-item="plant"><b>Растение</b><span>Декор</span></button>
- <button data-item="rug"><b>Ковёр</b><span>Декор</span></button><button data-item="tv"><b>Телевизор</b><span>Техника</span></button>
+ <button data-item="rug"><b>Ковёр</b><span>Декор</span></button><button data-item="tv"><b>Телевизор</b><span>Техника</span></button><button data-item="fireplace"><b>Закрытый камин</b><span>Гостиная</span></button>
  </div></div>
  <div class="section"><h3>Материалы интерьера</h3><div class="field"><label>Стены</label><div class="swatches" id="wallSwatches"></div></div><div class="field"><label>Пол</label><div class="swatches" id="floorSwatches"></div></div><div class="field"><label>Дерево</label><div class="swatches" id="woodSwatches"></div></div></div>
  <div class="section"><h3>Расстановка</h3><button class="action" id="importModelBtn">＋ Импортировать свою 3D-модель (.GLB)</button><button class="action" id="addWallBtn">＋ Добавить перегородку с дверным проёмом</button><button class="action" id="resetLayout">↺ Исходная мебель</button><button class="action" id="clearFurniture">Очистить этот этаж</button></div>
@@ -316,7 +316,45 @@ function makePool(){
  for(let i=0;i<5;i++)cube(g,M.metal,[1.82,.18+i*.18,1.05],[.08,.06,.75]);
  return g;
 }
-const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV],kitchenCabinet:['Кухонный модуль','Кухня',makeKitchenCabinet],door:['Межкомнатная дверь','Архитектура',makeDoor],bathtub:['Ванна','Санузел',makeBathtub],shower:['Душевая кабина','Санузел',makeShower],sink:['Раковина','Санузел',makeSink],toilet:['Унитаз','Санузел',makeToilet],sauna:['Сауна','SPA',makeSauna],pool:['Бассейн 3 × 5 м','SPA',makePool]};
+function makeFireplace(){
+ const g=new THREE.Group();
+ const stone=new THREE.MeshStandardMaterial({color:0xaaa79f,roughness:.86});
+ const casing=new THREE.MeshStandardMaterial({color:0x252b2e,metalness:.62,roughness:.32});
+ const interior=new THREE.MeshStandardMaterial({color:0x090c0e,metalness:.15,roughness:.42});
+ const logMat=new THREE.MeshStandardMaterial({color:0x553322,roughness:.94});
+ const emberMat=new THREE.MeshStandardMaterial({color:0xff5b16,emissive:0xff3508,emissiveIntensity:1.9,roughness:.78});
+ // Low stone hearth and a wall-mounted, sealed steel firebox.
+ cube(g,stone,[0,.12,0],[1.92,.24,1.12]);
+ cube(g,casing,[0,.88,-.08],[1.58,1.22,.82]);
+ cube(g,interior,[0,.88,.345],[1.34,.87,.045]);
+ cube(g,stone,[0,1.57,-.15],[1.72,.13,.95]);
+ // Door frame and panoramic fire-resistant glazing.
+ for(const x of [-.72,.72])cube(g,casing,[x,.9,.385],[.09,1.0,.11]);
+ for(const y of [.39,1.41])cube(g,casing,[0,y,.385],[1.53,.09,.11]);
+ const glass=new THREE.MeshPhysicalMaterial({color:0xb7c4c6,metalness:.08,roughness:.08,transparent:true,opacity:.2,transmission:.72,thickness:.025,side:THREE.DoubleSide});
+ geo(g,new THREE.PlaneGeometry(1.32,.84),glass,[0,.9,.445]);
+ cube(g,interior,[0,.47,.36],[1.2,.06,.04]);
+ cube(g,emberMat,[0,.52,.34],[1.08,.035,.16]);
+ for(const [x,y,z,angle] of [[-.27,.58,.34,.16],[.18,.59,.34,-.13],[0,.62,.31,.05]]){
+  const log=geo(g,new THREE.CylinderGeometry(.055,.065,.72,14),logMat,[x,y,z]);log.rotation.z=Math.PI/2+angle;
+ }
+ const flameShapes=[
+  {x:-.43,w:.28,h:.51,c:0xff7626},{x:-.17,w:.34,h:.68,c:0xffb52e},
+  {x:.15,w:.31,h:.58,c:0xff7621},{x:.4,w:.22,h:.43,c:0xffd05a}
+ ];
+ for(const f of flameShapes){
+  const s=new THREE.Shape();s.moveTo(-f.w/2,0);
+  s.bezierCurveTo(-f.w*.7,f.h*.35,-f.w*.05,f.h*.65,0,f.h);
+  s.bezierCurveTo(f.w*.45,f.h*.55,f.w*.8,f.h*.32,f.w/2,0);s.closePath();
+  const mat=new THREE.MeshBasicMaterial({color:f.c,transparent:true,opacity:.86,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+  geo(g,new THREE.ShapeGeometry(s,18),mat,[f.x,.58,.41]);
+ }
+ cube(g,casing,[0,1.93,-.33],[.34,.48,.34]);
+ cube(g,casing,[.76,.91,.39],[.035,.18,.06]);
+ const glow=new THREE.PointLight(0xff7626,10,3.7,2);glow.position.set(0,.92,.78);g.add(glow);
+ return g;
+}
+const defs={fireplace:['Закрытый камин','Камин',makeFireplace],sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV],kitchenCabinet:['Кухонный модуль','Кухня',makeKitchenCabinet],door:['Межкомнатная дверь','Архитектура',makeDoor],bathtub:['Ванна','Санузел',makeBathtub],shower:['Душевая кабина','Санузел',makeShower],sink:['Раковина','Санузел',makeSink],toilet:['Унитаз','Санузел',makeToilet],sauna:['Сауна','SPA',makeSauna],pool:['Бассейн 3 × 5 м','SPA',makePool]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
 const gltfLoader=new GLTFLoader();
 const assetLoadStats={pending:0,loaded:0,failed:0};
@@ -435,7 +473,7 @@ async function moveHistory(delta){
 }
 
 function defaults(){const a=[
- ['sofa',[-2,0,-1.8],0,0],['armchair',[-4.8,0,-1.4],-.25,0],['rug',[-2,0,-1.8],0,0],['tv',[1.1,0,-5.15],0,0],
+ ['sofa',[0,0,-3.55],Math.PI/2,0],['armchair',[.55,0,-1.55],Math.PI/2,0],['rug',[0,0,-3.55],Math.PI/2,0],['tv',[2.35,0,-3.55],-Math.PI/2,0],['fireplace',[-1.95,0,-2.45],Math.PI/2,0],
  ['plant',[5.3,0,-4.5],0,0],['dining',[1.5,0,1.5],0,0],['kitchenIsland',[0,0,3.9],0,0],
  ['kitchenCabinet',[-1.9,0,4.9],0,0],['kitchenCabinet',[-.7,0,4.9],0,0],['kitchenCabinet',[.5,0,4.9],0,0],
  ['lamp',[-5.7,0,-1.7],0,0],['desk',[-5,0,3.35],0,0],['bed',[-4.8,0,-2.6],0,0],
