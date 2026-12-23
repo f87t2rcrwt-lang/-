@@ -139,7 +139,7 @@ function makeWall(parent,x,z,w,d,h=3.05,mat=M.wall){
  root.userData={editable:true,kind:'wall',id,name:'Перегородка',category:'Архитектура',level,customColor:null};
  parent.add(root);architecture.push(root);
  const saved=wallOverrides[id];
- if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false}
+ if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false;if(saved.color)root.userData.customColor=saved.color}
  const put=(p,size)=>{const m=cube(root,mat,p,size);wallMeshes.push(m);return m};
  const doorable=Math.max(w,d)<8&&Math.min(w,d)<.25&&Math.max(w,d)>1.5;
  if(!doorable){put([0,0,0],[w,h,d]);return root}
@@ -157,6 +157,7 @@ function makeWall(parent,x,z,w,d,h=3.05,mat=M.wall){
   for(const xOff of [-gap/2,gap/2])cube(root,M.darkWood,[xOff,-.45,0],[.065,2.1,Math.max(.09,d*.55)]);
   cube(root,M.darkWood,[0,1.525,0],[gap,.07,Math.max(.09,d*.55)]);
  }
+ if(root.userData.customColor)root.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(root.userData.customColor)}});
  return root
 }
 function floorSurface(parent,x,z,w,d,mat=M.floor,y=-.12){const m=geo(parent,new THREE.PlaneGeometry(w,d),mat,[x,y,z]);m.rotation.x=-Math.PI/2;return m}
@@ -181,6 +182,9 @@ const gltfLoader=new GLTFLoader();
 const realisticAssets={
  sofa:{url:'https://cdn.mint.gg/owned-artifacts/d1d3217efc8735f9a2af1183b753145da02687d98370f3b348793dca1dc645bc',axis:'x',target:2.35},
  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'x',target:1.75},
+ wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
+ shelf:{url:'https://cdn.mint.gg/owned-artifacts/8d285cf96d400bee2737c8490dedbddf211b8f0cbfecb3de5d46c981662bd248',axis:'y',target:2.0},
+ lamp:{url:'https://cdn.mint.gg/owned-artifacts/bd6b9b49997659bf914dd8f6aa7c39ef916826fb384be48c9b1906d3649fdd3c',axis:'y',target:0.62},
  dining:{url:'https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc',axis:'x',target:2.3},
  chair:{url:'https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f',axis:'y',target:1.08}
 };
@@ -243,7 +247,7 @@ function facade(){
  return g;
 }
 function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectZ').value=o.position.z}
-function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible};const d={v:2,level,view,furniture:serialize(),walls:wallOverrides,finishes,facadeSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
+function persist(){for(const w of architecture)wallOverrides[w.userData.id]={position:w.position.toArray(),rotation:w.rotation.y,scale:w.scale.toArray(),hidden:!w.visible,color:w.userData.customColor||null};const d={v:2,level,view,furniture:serialize(),walls:wallOverrides,finishes,facadeSettings};localStorage.setItem('dreamHouseStudio',JSON.stringify(d));$('#saveStatus').textContent='Сохранено локально'}
 function scheduleSave(){clearTimeout(saveTimer);$('#saveStatus').textContent='Сохранение…';saveTimer=setTimeout(persist,400)}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1900)}
 const finishes={wall:'#e8e3d8',floor:'#ad8965',wood:'#9a704c'},facadeSettings={wall:'#e4e0d6',wood:'#9b704d',roof:'#303940'};
@@ -257,9 +261,9 @@ swatches('#exteriorWoodSwatches',[{n:'Натур.',c:'#9b704d'},{n:'Тёмный
 swatches('#roofSwatches',[{n:'Графит',c:'#303940'},{n:'Чёрный',c:'#1e2428'},{n:'Коричн.',c:'#55463a'},{n:'Серый',c:'#858887'}],c=>{facadeSettings.roof=c;if(facadeGroup)facadeGroup.userData.dark.color.set(c);persist()});
 function addFurniture(type){const b=level===0?0:level===1?3.2:-3.2;const o=addItem(type,[0,b,0],{level});setMode('edit');updateInspector(o);scheduleSave();toast(o.userData.name+' добавлен: перетащи в нужное место')}
 $$('[data-item]').forEach(b=>b.onclick=()=>addFurniture(b.dataset.item));
-function selectDelete(){if(!selected)return;if(selected.userData.kind==='wall'){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(selected?.userData?.kind==='wall'?'Перегородка скрыта':'Предмет удалён')}
+function selectDelete(){if(!selected)return;const isWall=selected.userData.kind==='wall';if(isWall){selected.visible=false;wallOverrides[selected.userData.id]={position:selected.position.toArray(),rotation:selected.rotation.y,scale:selected.scale.toArray(),hidden:true,color:selected.userData.customColor||null}}else{scene.remove(selected);const i=furniture.indexOf(selected);if(i>=0)furniture.splice(i,1)}updateInspector(null);scheduleSave();toast(isWall?'Перегородка скрыта':'Предмет удалён')}
 $('#deleteItem').onclick=selectDelete;
-$('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
+$('#duplicateItem').onclick=()=>{if(!selected)return;const u=selected.userData;if(u.kind==='wall'){toast('Перегородку можно перемещать, менять размер и скрывать');return}const o=addItem(u.type,[selected.position.x+.8,selected.position.y,selected.position.z+.5],{level:u.level,rotation:selected.rotation.y,scale:selected.scale.x,color:u.customColor});updateInspector(o);scheduleSave()};
 $('#objectColor').oninput=e=>{if(selected){itemColor(selected,e.target.value);scheduleSave()}};
 $('#objectScale').oninput=e=>{if(selected){selected.scale.setScalar(+e.target.value);scheduleSave()}};
 $('#objectRotation').oninput=e=>{if(selected){selected.rotation.y=+e.target.value;scheduleSave()}};
@@ -301,9 +305,9 @@ $('#toggleWindows').onclick=()=>{const show=windowMeshes.some(o=>o.visible);wind
 $('#resetLayout').onclick=()=>{if(!confirm('Вернуть стандартную расстановку?'))return;furniture.forEach(o=>scene.remove(o));furniture=[];defaults();renderLevel();scheduleSave();toast('Расстановка восстановлена')};
 $('#clearFurniture').onclick=()=>{furniture.filter(o=>o.userData.level===level).forEach(o=>{scene.remove(o);furniture.splice(furniture.indexOf(o),1)});updateInspector(null);scheduleSave();toast('Мебель удалена с этажа')};
 $('#saveNow').onclick=()=>{persist();toast('Проект сохранён в этом браузере')};
-$('#exportBtn').onclick=()=>{const d={v:2,level,view,furniture:serialize(),finishes,facadeSettings};const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dom-mechty-project.json';a.click();URL.revokeObjectURL(url);toast('Проект экспортирован')};
+$('#exportBtn').onclick=()=>{const d={v:2,level,view,furniture:serialize(),walls:wallOverrides,finishes,facadeSettings};const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dom-mechty-project.json';a.click();URL.revokeObjectURL(url);toast('Проект экспортирован')};
 $('#importBtn').onclick=()=>$('#importFile').click();
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.furniture))throw Error();furniture.forEach(o=>scene.remove(o));furniture=[];for(const o of d.furniture)addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color});if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);level=Number(d.level||0);$$('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));renderLevel();persist();toast('Проект импортирован')}catch(err){toast('Не удалось прочитать файл проекта')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.furniture))throw Error();furniture.forEach(o=>scene.remove(o));furniture=[];for(const o of d.furniture)addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color});if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);if(d.walls)wallOverrides=d.walls;level=Number(d.level||0);$$('[data-level]').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===level));renderLevel();persist();toast('Проект импортирован')}catch(err){toast('Не удалось прочитать файл проекта')}e.target.value=''};
 $('#openLeft').onclick=()=>$('#left').classList.toggle('open');$('#openRight').onclick=()=>$('#right').classList.toggle('open');
 function restore(){try{const d=JSON.parse(localStorage.getItem('dreamHouseStudio')||'null');if(d&&Array.isArray(d.furniture)){d.furniture.forEach(o=>addItem(o.type,o.position,{id:o.id,level:o.level,rotation:o.rotation,scale:o.scale,color:o.color}));if(d.walls)wallOverrides=d.walls;if(d.finishes)Object.assign(finishes,d.finishes);if(d.facadeSettings)Object.assign(facadeSettings,d.facadeSettings);level=Number(d.level||0)}else defaults()}catch(e){defaults()}}
 restore();renderLevel();setMode('edit');
@@ -311,7 +315,8 @@ restore();renderLevel();setMode('edit');
 function canWalkTo(x,z){
  const radius=.22,y=camera.position.y;
  for(const m of wallMeshes){
-  if(!m.visible)continue;
+  let visible=true;for(let p=m;p;p=p.parent){if(!p.visible){visible=false;break}}
+  if(!visible)continue;
   const b=new THREE.Box3().setFromObject(m);
   if(y>b.min.y-.15&&y<b.max.y+.15&&x+radius>b.min.x&&x-radius<b.max.x&&z+radius>b.min.z&&z-radius<b.max.z)return false;
  }
