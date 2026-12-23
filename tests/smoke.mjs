@@ -51,6 +51,7 @@ try {
   await desktop.locator("#roomJump").selectOption("living");
   assert.equal(await desktop.locator("#roomJump").inputValue(), "living");
   await desktop.screenshot({ path: "artifacts/desktop-walk.png" });
+  await desktop.close(); // Free WebGL and network resources before opening the mobile viewport.
 
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
