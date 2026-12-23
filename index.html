@@ -322,7 +322,7 @@ function ray(ev,objectsToTest){const r=host.getBoundingClientRect();pointer.set(
 function pick(ev){const hits=ray(ev,[...furniture.filter(o=>o.visible&&o.userData.level===level),...architecture.filter(o=>o.visible)]);if(!hits.length)return null;let o=hits[0].object;while(o&&!o.userData.editable)o=o.parent;return o||null}
 function planePoint(ev){const r=host.getBoundingClientRect();pointer.set((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);const p=new THREE.Plane(new THREE.Vector3(0,1,0),-(level===0?0:level===1?3.2:-3.2)-.03);return raycaster.ray.intersectPlane(p,hitPoint)?hitPoint.clone():null}
 function orbitCamera(){const t=orbit.target,r=orbit.radius,p=orbit.phi,a=orbit.theta;camera.position.set(t.x+r*Math.sin(p)*Math.sin(a),t.y+r*Math.cos(p),t.z+r*Math.sin(p)*Math.cos(a));camera.lookAt(t)}
-function setMode(m){mode=m;$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);if(!isTouch)toast('Кликни в сцену для захвата мыши · Esc — выход')}else{document.exitPointerLock?.();toast('Редактор: выбирай и перетаскивай мебель')}}
+function setMode(m){if(m==='walk'&&planView)togglePlan();mode=m;$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);if(!isTouch)toast('Кликни в сцену для захвата мыши · Esc — выход')}else{document.exitPointerLock?.();toast('Редактор: выбирай и перетаскивай мебель')}}
 function renderLevel(){
  planView=false;camera=perspectiveCamera;$('#planBtn').classList.remove('active');
  if(wallGroup){removeGroup(wallGroup);wallGroup=null}if(floorGroup){removeGroup(floorGroup);floorGroup=null}
@@ -333,6 +333,7 @@ function renderLevel(){
  updateInspector(null);render();
 }
 function togglePlan(){
+ if(mode!=='edit'){toast('Перейди в режим дизайнера, чтобы открыть план');return}
  if(view!=='inside'){toast('2D-план доступен для выбранного этажа');return}
  if(!planView){
   planView=true;const base=level===0?0:level===1?3.2:-3.2;
@@ -455,6 +456,6 @@ function canWalkTo(x,z){
 }
 
 function animate(){requestAnimationFrame(animate);if(mode==='walk'){const f=isTouch?Number(moveKeys.forward)-Number(moveKeys.back):Number(keys.KeyW)-Number(keys.KeyS),s=isTouch?Number(moveKeys.right)-Number(moveKeys.left):Number(keys.KeyD)-Number(keys.KeyA);if(f||s){const v=new THREE.Vector3(s,0,-f).normalize().multiplyScalar((keys.ShiftLeft?5:2.6)/60).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const nx=THREE.MathUtils.clamp(camera.position.x+v.x,-7,7),nz=THREE.MathUtils.clamp(camera.position.z+v.z,-5.4,5.4);if(canWalkTo(nx,camera.position.z))camera.position.x=nx;if(canWalkTo(camera.position.x,nz))camera.position.z=nz}}renderer.render(scene,camera)}
-function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(camera.isOrthographicCamera){const halfH=8,aspect=w/h;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH}else camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 addEventListener('resize',resize);$('#loading').style.display='none';resize();animate();
 </script></body></html>
