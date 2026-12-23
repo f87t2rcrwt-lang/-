@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#161b20">
+<title>Наш дом — 3D-прогулка</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c20;color:#f5f2eb;overscroll-behavior:none}
+#view{position:fixed;inset:0;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+#panel{position:fixed;z-index:3;top:12px;left:12px;width:min(330px,calc(100vw - 24px));padding:13px;border:1px solid #ffffff25;border-radius:15px;background:#171b20eF;backdrop-filter:blur(14px);box-shadow:0 12px 40px #0005}
+h1{font-size:16px;margin:0 0 5px}p{font-size:12px;line-height:1.45;color:#c5c6c6;margin:5px 0 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button{border:1px solid #ffffff30;background:#2c3237;color:#fff;padding:9px 11px;border-radius:10px;font-size:12px;cursor:pointer;touch-action:manipulation}
+button.active{background:#d8bd96;color:#171717;border-color:#d8bd96}
+#room{font-size:12px;color:#e3c69c;margin-top:8px}
+#hint{position:fixed;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);padding:10px 14px;border:1px solid #ffffff25;border-radius:12px;background:#171b20eF;font-size:12px;color:#eee;text-align:center;max-width:calc(100vw - 24px)}
+#start{position:fixed;inset:0;display:grid;place-items:center;z-index:10;padding:18px;background:#080b0de8}
+#start .card{width:min(440px,100%);padding:24px;border:1px solid #ffffff2a;border-radius:20px;background:#1a2025;text-align:center;box-shadow:0 20px 70px #0008}
+#start h2{margin:0 0 10px;font-size:23px}#start p{font-size:14px}
+#go{font-size:14px;padding:13px 20px;min-height:48px}
+#touchpad{display:none;position:fixed;z-index:4;left:14px;bottom:72px;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:5px;user-select:none}
+#touchpad button{padding:0;font-size:21px;background:#171b20df;border:1px solid #ffffff45;touch-action:none}
+#cross{position:fixed;z-index:2;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+@media (pointer:coarse),(max-width:700px){
+ #touchpad{display:grid}
+ #panel{top:8px;left:8px;padding:9px;width:calc(100vw - 16px)}
+ #panel p{font-size:11px;margin:4px 0 7px}
+ #panel .row{margin:5px 0}
+ #panel button{padding:8px 10px}
+ #hint{left:8px;right:8px;bottom:8px;transform:none;text-align:left;font-size:11px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+ <h1>Наш дом · интерактивная 3D-прогулка</h1>
+ <p>Черновая модель для совместного проектирования. Планировка и размеры пока предварительные.</p>
+ <div class="row">
+  <button data-floor="0" class="active">1 этаж</button>
+  <button data-floor="1">2 этаж</button>
+  <button data-floor="2">Подвал</button>
+  <button id="top">Вид сверху</button>
+  <button id="reset">К началу</button>
+ </div>
+ <div id="room">1 этаж · Холл</div>
+</div>
+<div id="cross"></div>
+<div id="touchpad">
+ <button data-key="KeyW" style="grid-column:2;grid-row:1">↑</button>
+ <button data-key="KeyA" style="grid-column:1;grid-row:2">←</button>
+ <button data-key="KeyS" style="grid-column:2;grid-row:2">↓</button>
+ <button data-key="KeyD" style="grid-column:3;grid-row:2">→</button>
+</div>
+<div id="hint">ПК: WASD + мышь. Телефон: кнопки движения + свайп по сцене для обзора.</div>
+<div id="start"><div class="card">
+ <h2>Добро пожаловать домой</h2>
+ <p>Можно осмотреть черновую модель, переключать этажи и отмечать, что нужно изменить. Это ещё не строительный чертёж.</p>
+ <p><b>Компьютер:</b> WASD — ходить, мышь — смотреть.<br><b>Телефон:</b> стрелки — ходить, свайп по сцене — смотреть.</p>
+ <button id="go" class="active">Начать прогулку</button>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('view');
+const touchMode=matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ca8ac);
+scene.fog=new THREE.Fog(0x9ca8ac,27,60);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x59616a,1.9));
+const sun=new THREE.DirectionalLight(0xffedcf,2.1);
+sun.position.set(-7,12,8);sun.castShadow=true;scene.add(sun);
+const mats={
+ floor:new THREE.MeshStandardMaterial({color:0xb6a48c,roughness:.82}),
+ wall:new THREE.MeshStandardMaterial({color:0xe9e5dc,roughness:.9}),
+ dark:new THREE.MeshStandardMaterial({color:0x343b40,roughness:.75}),
+ wood:new THREE.MeshStandardMaterial({color:0x8c6040,roughness:.72}),
+ accent:new THREE.MeshStandardMaterial({color:0x9b8064,roughness:.8}),
+ glass:new THREE.MeshStandardMaterial({color:0x8fb6c2,metalness:.1,roughness:.18,transparent:true,opacity:.38}),
+};
+let objects=[],zones=[],floorNow=0,topView=false,locked=false,yaw=0,pitch=0;
+const keys={};
+function addBox(x,y,z,sx,sy,sz,mat){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);objects.push(m);return m;
+}
+function label(text,x,z,base){
+ const c=document.createElement('canvas');c.width=512;c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle='#182027dd';ctx.fillRect(0,0,512,128);
+ ctx.fillStyle='#fff';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(text,256,78);
+ const tex=new THREE.CanvasTexture(c);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,base+.025,z);scene.add(m);objects.push(m);
+}
+function wallX(x,z,len,base){addBox(x,base+1.5,z,.16,3,len,mats.wall)}
+function wallZ(x,z,len,base){addBox(x,base+1.5,z,len,3,.16,mats.wall)}
+function zone(name,x,z,w,d){zones.push({name,x,z,w,d})}
+function clear(){for(const o of objects){scene.remove(o);o.geometry.dispose();if(o.material.map)o.material.map.dispose();o.material.dispose()}objects=[];zones=[]}
+function build(f){
+ clear();floorNow=f;topView=false;
+ const base=f===0?0:f===1?3.35:-3.35;
+ addBox(0,base-.12,0,14,.24,12,mats.floor);
+ wallX(-7,0,12,base);wallX(7,0,12,base);
+ wallZ(0,-6,14,base);wallZ(-1.5,6,11,base);wallZ(6.3,6,1.4,base);
+ for(let x=-5.4;x<=5.4;x+=2.7)addBox(x,base+1.55,-5.91,2.15,1.75,.05,mats.glass);
+ if(f===0){
+  wallX(-2.1,-3.1,5.8,base);wallZ(-4.55,1.45,3.1,base);wallZ(-.1,1.6,3,base);
+  wallX(2.1,2.9,5.8,base);wallZ(4.5,-1.55,3,base);wallX(4.4,-3.4,5,base);
+  zone('Кухня-гостиная',0,-2.8,4,6);zone('Зона мамы',-4.8,3.5,4,4);zone('Кабинет мамы',-4.8,-2,4,3);zone('Гостевая',4.9,3.5,4,4);zone('Сервисная зона',4.9,-2,4,3);
+  label('КУХНЯ · ГОСТИНАЯ',0,-2.2,base);label('ЗОНА МАМЫ',-4.8,3.7,base);label('КАБИНЕТ МАМЫ',-4.8,-2,base);label('ГОСТЕВАЯ',4.9,3.6,base);label('СЕРВИСНАЯ ЗОНА',4.9,-2,base);
+  addBox(0,base+.42,-2.7,3.2,.8,1.1,mats.dark);addBox(-.2,base+.42,-4.4,2.3,.8,.9,mats.wood);addBox(2.1,base+.42,-.8,1.2,.8,2.2,mats.accent);
+  addBox(-4.9,base+.4,3.4,2.2,.8,1.1,mats.wood);addBox(4.9,base+.4,3.5,2.1,.8,1.1,mats.wood);
+ }else if(f===1){
+  wallX(0,-3.2,5.5,base);wallZ(-3.2,1.3,3.4,base);wallZ(3.2,1.3,3.4,base);wallX(0,2.8,5.5,base);
+  zone('Твой кабинет',-4.8,-2.8,4,5);zone('Твоя спальня и гардероб',-4.8,3.8,4,4);zone('Комната брата',4.8,-2.8,4,5);zone('Ванная и холл',4.8,3.8,4,4);
+  label('ТВОЙ КАБИНЕТ',-4.8,-2.8,base);label('ТВОЯ ЛИЧНАЯ ЗОНА',-4.8,3.7,base);label('КОМНАТА БРАТА',4.8,-2.8,base);label('ВАННАЯ · ХОЛЛ',4.8,3.7,base);
+  addBox(-4.8,base+.4,-2.8,2.4,.8,1.2,mats.wood);addBox(-4.8,base+.4,3.7,2.4,.8,1.2,mats.dark);addBox(4.8,base+.4,-2.8,2.4,.8,1.2,mats.wood);
+ }else{
+  wallX(0,-3.2,5.5,base);wallZ(-3.2,1.3,3.4,base);wallZ(3.2,1.3,3.4,base);wallX(0,2.8,5.5,base);
+  zone('Универсальная комната',-4.8,-2.8,4,5);zone('Инженерная',-4.8,3.8,4,4);zone('Сауна',4.8,-2.8,4,5);zone('Бассейн 3 × 5 м',4.8,3.8,4,4);
+  label('УНИВЕРСАЛЬНАЯ',-4.8,-2.8,base);label('ИНЖЕНЕРНАЯ',-4.8,3.7,base);label('САУНА',4.8,-2.8,base);label('БАССЕЙН · 3 × 5',4.8,3.7,base);
+  addBox(4.8,base+.12,3.8,3,.22,4.6,mats.glass);
+ }
+ addBox(0,base+3.03,-5.9,14,.18,.18,mats.wood);addBox(0,base+3.03,5.9,14,.18,.18,mats.wood);
+ addBox(-6.9,base+3.03,0,.18,.18,12,mats.wood);addBox(6.9,base+3.03,0,.18,.18,12,mats.wood);
+ setCamera(0,base);
+ updateRoom();
+}
+function setCamera(z=5.1,base=0){
+ camera.position.set(0,base+1.65,z);yaw=0;pitch=0;camera.rotation.set(0,0,0,'YXZ');
+}
+function updateRoom(){
+ const found=zones.find(r=>Math.abs(camera.position.x-r.x)<r.w/2&&Math.abs(camera.position.z-r.z)<r.d/2);
+ document.getElementById('room').textContent=['1 этаж','2 этаж','Подвал'][floorNow]+' · '+(found?found.name:'Холл / переход');
+}
+build(0);
+addEventListener('keydown',e=>{keys[e.code]=true});
+addEventListener('keyup',e=>{keys[e.code]=false});
+renderer.domElement.addEventListener('click',()=>{if(!touchMode&&!topView&&!locked)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>{
+ locked=document.pointerLockElement===renderer.domElement;
+ document.getElementById('hint').textContent=locked?'WASD — движение · мышь — обзор · Esc — освободить мышь.':'ПК: WASD + мышь. Телефон: стрелки + свайп по сцене.';
+});
+document.addEventListener('mousemove',e=>{
+ if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;
+ pitch=Math.max(-1.15,Math.min(1.15,pitch));camera.rotation.set(pitch,yaw,0,'YXZ');
+});
+document.querySelectorAll('#touchpad button').forEach(b=>{
+ const code=b.dataset.key;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;b.setPointerCapture(e.pointerId)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false));
+});
+let lastTouch=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!touchMode||e.pointerType!=='touch')return;
+ lastTouch={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!lastTouch||e.pointerId!==lastTouch.id)return;
+ const dx=e.clientX-lastTouch.x,dy=e.clientY-lastTouch.y;
+ yaw-=dx*.006;pitch=Math.max(-1.15,Math.min(1.15,pitch-dy*.005));
+ camera.rotation.set(pitch,yaw,0,'YXZ');lastTouch={x:e.clientX,y:e.clientY,id:e.pointerId};
+});
+renderer.domElement.addEventListener('pointerup',()=>lastTouch=null);
+renderer.domElement.addEventListener('pointercancel',()=>lastTouch=null);
+function move(dt){
+ if(topView||(!touchMode&&!locked))return;
+ const speed=keys.ShiftLeft?6:3.2;
+ const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ const v=new THREE.Vector3(side,0,-forward);
+ if(v.lengthSq())v.normalize().multiplyScalar(speed*dt).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ camera.position.x=Math.max(-6.3,Math.min(6.3,camera.position.x+v.x));
+ camera.position.z=Math.max(-5.3,Math.min(5.3,camera.position.z+v.z));
+ camera.position.y=(floorNow===0?0:floorNow===1?3.35:-3.35)+1.65;updateRoom();
+}
+let last=performance.now();
+function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.04);last=t;move(dt);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('[data-floor]').forEach(x=>x.classList.remove('active'));b.classList.add('active');build(Number(b.dataset.floor));
+}));
+document.getElementById('top').addEventListener('click',()=>{
+ topView=!topView;
+ if(topView){document.exitPointerLock?.();const base=floorNow===0?0:floorNow===1?3.35:-3.35;camera.position.set(0,base+15,0);camera.up.set(0,0,-1);camera.lookAt(0,base,0)}
+ else{camera.up.set(0,1,0);setCamera(5.1,floorNow===0?0:floorNow===1?3.35:-3.35)}
+});
+document.getElementById('reset').addEventListener('click',()=>build(floorNow));
+document.getElementById('go').addEventListener('pointerup',e=>{
+ e.preventDefault();document.getElementById('start').style.display='none';
+ if(!touchMode)renderer.domElement.requestPointerLock?.();
+});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
