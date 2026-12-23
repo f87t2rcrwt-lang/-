@@ -121,6 +121,27 @@ function texture(kind,base){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
 }
 const tex={wall:texture('wall','#e8e3d8'),warm:texture('wall','#d8cbbc'),oak:texture('wood','#9a704c'),darkOak:texture('wood','#4c3527'),floor:texture('floor','#ad8965')};
+const pbrLoader=new THREE.TextureLoader();
+function loadPBR(material,slug,repeat=[2,2]){
+ const base='https://dl.polyhaven.org/file/ph-assets/Textures/';
+ const apply=(kind,ext,cb)=>{
+  pbrLoader.load(base+kind+'/2k/'+slug+'/'+slug+'_'+(kind==='jpg'?'diff':'nor_gl')+'_2k.'+ext,t=>{
+   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   if(kind==='jpg')t.colorSpace=THREE.SRGBColorSpace;
+   cb(t);
+  },undefined,()=>{});
+ };
+ pbrLoader.load(base+'jpg/2k/'+slug+'/'+slug+'_diff_2k.jpg',t=>{
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());material.map=t;material.needsUpdate=true;
+ },undefined,()=>{});
+ pbrLoader.load(base+'png/2k/'+slug+'/'+slug+'_nor_gl_2k.png',t=>{
+  t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());material.normalMap=t;material.normalScale.set(.38,.38);material.needsUpdate=true;
+ },undefined,()=>{});
+ pbrLoader.load(base+'jpg/2k/'+slug+'/'+slug+'_rough_2k.jpg',t=>{
+  t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());material.roughnessMap=t;material.needsUpdate=true;
+ },undefined,()=>{});
+}
+
 const M={
  wall:new THREE.MeshStandardMaterial({map:tex.wall,roughness:.9}),warmWall:new THREE.MeshStandardMaterial({map:tex.warm,roughness:.9}),
  floor:new THREE.MeshStandardMaterial({map:tex.floor,roughness:.74}),wood:new THREE.MeshStandardMaterial({map:tex.oak,roughness:.66}),darkWood:new THREE.MeshStandardMaterial({map:tex.darkOak,roughness:.58}),
@@ -129,6 +150,11 @@ const M={
  glass:new THREE.MeshPhysicalMaterial({color:0xb7d2d7,metalness:0,roughness:.07,transmission:.75,thickness:.08,transparent:true,opacity:.5}),
  ceramic:new THREE.MeshStandardMaterial({color:0xe5e2d9,roughness:.25}),leaf:new THREE.MeshStandardMaterial({color:0x4c7550,roughness:.85}),leaf2:new THREE.MeshStandardMaterial({color:0x78935c,roughness:.85})
 };
+loadPBR(M.wall,'white_plaster_02',[2.5,1.8]);
+loadPBR(M.warmWall,'white_plaster_02',[2.5,1.8]);
+loadPBR(M.floor,'wood_floor',[3.5,2.5]);
+loadPBR(M.wood,'oak_veneer_02',[2,1.4]);
+loadPBR(M.darkWood,'oak_veneer_02',[2,1.4]);
 const boxGeo=new THREE.BoxGeometry(1,1,1);let view='inside',level=0,mode='edit',furniture=[],selected=null,wallGroup=null,floorGroup=null,ceilingGroup=null,facadeGroup=null,windowMeshes=[],wallMeshes=[],architecture=[],wallOverrides={},customWalls=[],saveTimer=null;
 const keys={},moveKeys={forward:false,back:false,left:false,right:false};const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 let yaw=0,pitch=0,locked=false,orbit={target:new THREE.Vector3(0,1.2,0),radius:14,theta:.7,phi:1.13},pointerStart=null,activePointer=null,drag=null;
@@ -349,6 +375,7 @@ function buildRoom(f){
 }
 function facade(){
  const g=group();facadeGroup=g;const wall=new THREE.MeshStandardMaterial({color:0xe4e0d6,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x303940,roughness:.56,metalness:.2}),wood=new THREE.MeshStandardMaterial({color:0x9b704d,roughness:.7}),stone=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.9}),roofMat=new THREE.MeshStandardMaterial({color:0x303940,roughness:.48,metalness:.25,side:THREE.DoubleSide});
+ loadPBR(wall,'white_plaster_02',[2.5,1.8]);loadPBR(wood,'oak_veneer_02',[2,1.4]);
  g.userData={wall,dark,wood,stone,roofMat};
  cube(g,wall,[0,1.6,0],[14.5,3.2,11.5]);cube(g,wall,[0,4.85,0],[14.5,3.25,11.5]);cube(g,dark,[0,3.25,0],[14.8,.16,11.8]);cube(g,stone,[0,.42,0],[14.65,.8,11.65]);
  windowMeshes=[];
