@@ -56,8 +56,8 @@
  <div class="section"><h3>Мебель и предметы</h3><div class="catalog">
  <button data-item="sofa"><b>Диван</b><span>Гостиная</span></button><button data-item="armchair"><b>Кресло</b><span>Отдых</span></button>
  <button data-item="bed"><b>Кровать</b><span>Спальня</span></button><button data-item="desk"><b>Рабочий стол</b><span>Кабинет</span></button>
- <button data-item="dining"><b>Обеденный стол</b><span>Столовая</span></button><button data-item="kitchenIsland"><b>Кухонный остров</b><span>Кухня</span></button><button data-item="chair"><b>Стул</b><span>Столовая</span></button>
- <button data-item="wardrobe"><b>Шкаф</b><span>Хранение</span></button><button data-item="shelf"><b>Стеллаж</b><span>Хранение</span></button>
+ <button data-item="dining"><b>Обеденный стол</b><span>Столовая</span></button><button data-item="kitchenIsland"><b>Кухонный остров</b><span>Кухня</span></button><button data-item="chair"><b>Стул</b><span>Столовая</span></button><button data-item="kitchenCabinet"><b>Кухонный модуль</b><span>Кухня</span></button><button data-item="door"><b>Дверь</b><span>Архитектура</span></button>
+ <button data-item="wardrobe"><b>Шкаф</b><span>Хранение</span></button><button data-item="bathtub"><b>Ванна</b><span>Санузел</span></button><button data-item="shower"><b>Душевая</b><span>Санузел</span></button><button data-item="sink"><b>Раковина</b><span>Санузел</span></button><button data-item="toilet"><b>Унитаз</b><span>Санузел</span></button><button data-item="shelf"><b>Стеллаж</b><span>Хранение</span></button>
  <button data-item="lamp"><b>Торшер</b><span>Свет</span></button><button data-item="plant"><b>Растение</b><span>Декор</span></button>
  <button data-item="rug"><b>Ковёр</b><span>Декор</span></button><button data-item="tv"><b>Телевизор</b><span>Техника</span></button>
  </div></div>
@@ -181,7 +181,44 @@ function makeLamp(){const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.
 function makePlant(){const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.22,.16,.42,24),M.ceramic,[0,.21,0]);geo(g,new THREE.CylinderGeometry(.035,.05,.9,12),M.wood,[0,.78,0]);for(let i=0;i<9;i++){const a=i*2.399,r=.35+(i%3)*.09;const l=geo(g,new THREE.SphereGeometry(.22,16,12),i%2?M.leaf:M.leaf2,[Math.cos(a)*r,1+(i%4)*.14,Math.sin(a)*r],[.6,1.45,.32]);l.rotation.z=-Math.cos(a)*.5;l.rotation.x=Math.sin(a)*.45}return g}
 function makeRug(){const g=new THREE.Group();cube(g,M.fabricDark,[0,.025,0],[2.5,.05,1.8]);for(let x=-1.05;x<=1.05;x+=.15)cube(g,M.linen,[x,.055,0],[.012,.012,1.55]);return g}
 function makeTV(){const g=new THREE.Group();cube(g,M.black,[0,1.1,0],[1.65,1,.07]);cube(g,M.metal,[0,.56,.05],[.45,.08,.28]);cube(g,new THREE.MeshStandardMaterial({color:0x141d25,roughness:.12,metalness:.2}),[0,1.1,.042],[1.53,.88,.012]);return g}
-const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV]};
+function makeKitchenCabinet(){
+ const g=new THREE.Group();
+ cube(g,M.linen,[0,.44,0],[1.0,.84,.62]);cube(g,M.wood,[0,.88,0],[1.04,.08,.68]);
+ for(const x of [-.25,.25]){cube(g,M.linen,[x,.42,.32],[.48,.76,.025]);cube(g,M.metal,[x,.46,.36],[.12,.025,.025])}
+ cube(g,M.linen,[0,.78,-.31],[.96,.14,.025]);return g;
+}
+function makeDoor(){
+ const g=new THREE.Group();cube(g,M.darkWood,[0,1.05,0],[.96,2.12,.08]);
+ cube(g,M.linen,[-.27,1.4,.046],[.38,.68,.025]);cube(g,M.linen,[.27,1.4,.046],[.38,.68,.025]);
+ cube(g,M.linen,[0,.62,.046],[.78,.42,.025]);
+ geo(g,new THREE.SphereGeometry(.045,16,12),M.metal,[.36,1.02,.105]);return g;
+}
+function makeBathtub(){
+ const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.56,.48,.42,48,1,true),M.ceramic,[0,.28,0]);
+ geo(g,new THREE.CylinderGeometry(.47,.42,.3,48),M.fabricDark,[0,.27,0]);
+ geo(g,new THREE.TorusGeometry(.53,.055,12,48),M.ceramic,[0,.48,0]).rotation.x=Math.PI/2;
+ for(const x of [-.42,.42])for(const z of [-.36,.36])cube(g,M.metal,[x,.08,z],[.07,.16,.07]);return g;
+}
+function makeShower(){
+ const g=new THREE.Group();cube(g,M.ceramic,[0,.06,0],[1.0,.12,1.0]);
+ const glass=new THREE.MeshPhysicalMaterial({color:0xc9e0e5,transparent:true,opacity:.22,roughness:.08,metalness:.1});
+ cube(g,glass,[-.48,1,.0],[.035,1.9,1]);cube(g,glass,[0,1,-.48],[1,.9,.035]);
+ for(const x of [-.48,0,.48])cube(g,M.metal,[x,1,.0],[.025,2,.025]);
+ geo(g,new THREE.CylinderGeometry(.05,.05,.22,16),M.metal,[.35,1.9,-.35]);return g;
+}
+function makeSink(){
+ const g=new THREE.Group();geo(g,new THREE.CylinderGeometry(.12,.2,.72,32),M.ceramic,[0,.36,0]);
+ geo(g,new THREE.SphereGeometry(.52,32,20),M.ceramic,[0,.83,0],[1,.36,.78]);
+ geo(g,new THREE.TorusGeometry(.42,.035,10,40),M.ceramic,[0,.83,0]).rotation.x=Math.PI/2;
+ geo(g,new THREE.CylinderGeometry(.025,.025,.28,12),M.metal,[.24,1.08,-.28]);return g;
+}
+function makeToilet(){
+ const g=new THREE.Group();geo(g,new THREE.SphereGeometry(.44,32,24),M.ceramic,[0,.28,.08],[.82,.72,1.08]);
+ cube(g,M.ceramic,[0,.65,-.42],[.78,.82,.22]);
+ geo(g,new THREE.TorusGeometry(.32,.055,12,40),M.black,[0,.52,.08]).rotation.x=Math.PI/2;
+ cube(g,M.ceramic,[0,1.02,-.48],[.74,.06,.18]);return g;
+}
+const defs={sofa:['Диван','Мягкая мебель',makeSofa],armchair:['Кресло','Мягкая мебель',makeArmchair],bed:['Кровать','Спальня',makeBed],desk:['Рабочий стол','Кабинет',makeDesk],dining:['Обеденный стол','Столовая',makeDining],kitchenIsland:['Кухонный остров','Кухня',makeKitchenIsland],chair:['Стул','Столовая',makeChair],wardrobe:['Шкаф','Хранение',makeWardrobe],shelf:['Стеллаж','Хранение',makeShelf],lamp:['Торшер','Свет',makeLamp],plant:['Растение','Декор',makePlant],rug:['Ковёр','Декор',makeRug],tv:['Телевизор','Техника',makeTV],kitchenCabinet:['Кухонный модуль','Кухня',makeKitchenCabinet],door:['Межкомнатная дверь','Архитектура',makeDoor],bathtub:['Ванна','Санузел',makeBathtub],shower:['Душевая кабина','Санузел',makeShower],sink:['Раковина','Санузел',makeSink],toilet:['Унитаз','Санузел',makeToilet]};
 function itemColor(g,c){g.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.color.set(c)}});g.userData.customColor=c}
 const gltfLoader=new GLTFLoader();
 const assetDBPromise=new Promise((resolve,reject)=>{
@@ -225,7 +262,13 @@ const realisticAssets={
  shelf:{url:'https://cdn.mint.gg/owned-artifacts/8d285cf96d400bee2737c8490dedbddf211b8f0cbfecb3de5d46c981662bd248',axis:'y',target:2.0},
  lamp:{url:'https://cdn.mint.gg/owned-artifacts/65c8bb0a8386fbb3398fba39a65fb52b7163667610d7074b5ca606fb1df8128e',axis:'y',target:1.88},
  dining:{url:'https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc',axis:'x',target:2.3},
- chair:{url:'https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f',axis:'y',target:1.08}
+ chair:{url:'https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f',axis:'y',target:1.08},
+ kitchenCabinet:{url:'https://cdn.mint.gg/owned-artifacts/4fee1d8ad316fe68c8e2884a360590f4884278db11189fd7e29e669b66a50543',axis:'y',target:.9},
+ door:{url:'https://cdn.mint.gg/owned-artifacts/3388187433d9318cefbc376e54381093cfcbbc2c5ff5b4526cc4f42f60ece1e1',axis:'y',target:2.08},
+ bathtub:{url:'https://cdn.mint.gg/owned-artifacts/d00e60718c8e59e97bd168a501d836d63dc10ce179da0c22d22382de6ec5c5b2',axis:'x',target:1.75},
+ shower:{url:'https://cdn.mint.gg/owned-artifacts/e3373d54981c200225c42989c8ea05450cb0d13deb7e316635de0f0c8d601264',axis:'y',target:2.0},
+ sink:{url:'https://cdn.mint.gg/owned-artifacts/ec7f30804df1d1d91e8660634fefb6406b5a07ba28e62e20b53e7993d099e2ce',axis:'y',target:.85},
+ toilet:{url:'https://cdn.mint.gg/owned-artifacts/056ffb58e30d86aed2e24926770f91b96745c662cf30c6e5a03c1b8ad5021c37',axis:'y',target:.8}
 };
 function addItem(type,pos,opts={}){
  const d=defs[type];if(!d)return null;
