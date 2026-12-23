@@ -11,7 +11,7 @@
 #viewtabs{display:flex;gap:5px;margin-left:10px}.tab,.toolbtn,.action,.catalog button,.swatch{border:1px solid var(--line);border-radius:9px;color:var(--text);background:#24313b;padding:8px 11px;font-size:12px}
 .tab.active,.toolbtn.active,.mode.active,.action.primary{background:var(--gold);border-color:var(--gold);color:#17212a;font-weight:750}
 #topright{margin-left:auto;display:flex;align-items:center;gap:6px}.status{font-size:10px;color:var(--muted)}#assetStatus{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#workspace{min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 255px}
+#workspace{height:100%;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 255px}
 .panel{z-index:4;min-height:0;overflow:auto;background:var(--panel);border-right:1px solid var(--line);scrollbar-width:thin}
 #right{border:0;border-left:1px solid var(--line)}
 .panelHead{padding:14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}.panelHead strong{font-size:11px;letter-spacing:.1em;text-transform:uppercase}.panelHead span{display:block;color:var(--muted);font-size:10px;margin-top:5px}
@@ -21,7 +21,7 @@
 .catalog{display:grid;grid-template-columns:1fr 1fr;gap:6px}.catalog button{min-height:63px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:5px;background:#202d37}.catalog b{font-size:11px}.catalog span{font-size:9px;color:var(--muted)}
 .field{display:flex;flex-direction:column;gap:5px;margin:9px 0}.field label{font-size:10px;color:var(--muted)}.field input[type=color]{height:38px;width:100%;border:1px solid var(--line);background:#202d37;border-radius:8px;padding:3px}.field input[type=range]{width:100%;accent-color:var(--gold)}
 .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.swatch{padding:5px 3px;text-align:center;background:#202d37}.swatch i{display:block;height:24px;border-radius:5px;margin-bottom:4px;border:1px solid #ffffff2a}.swatch span{font-size:8px;color:var(--muted)}
-#viewport{min-width:0;min-height:0;position:relative;background:#65727a;overflow:hidden}#canvasHost{position:absolute;inset:0;touch-action:none}#canvasHost canvas{display:block;width:100%;height:100%;touch-action:none}
+#viewport{width:100%;height:100%;min-width:0;min-height:0;position:relative;background:#65727a;overflow:hidden}#canvasHost{position:absolute;inset:0;width:100%;height:100%;min-width:1px;min-height:1px;touch-action:none}#canvasHost canvas{display:block;width:100%;height:100%;touch-action:none}
 #sceneLabel{position:absolute;top:13px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid #ffffff30;border-radius:99px;background:#101820bd;font-size:10px;pointer-events:none;white-space:nowrap}
 #modebar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:6px;border:1px solid #ffffff30;border-radius:12px;background:#101820d9;z-index:3}
 #modebar button{border:0;border-radius:8px;padding:10px 15px;background:transparent;color:#e8edf0;font-size:11px}
@@ -950,5 +950,5 @@ function canWalkTo(x,z){
 
 function animate(){requestAnimationFrame(animate);if(mode==='walk'){const f=isTouch?Number(moveKeys.forward)-Number(moveKeys.back):Number(keys.KeyW)-Number(keys.KeyS),s=isTouch?Number(moveKeys.right)-Number(moveKeys.left):Number(keys.KeyD)-Number(keys.KeyA);if(f||s){const v=new THREE.Vector3(s,0,-f).normalize().multiplyScalar((keys.ShiftLeft?5:2.6)/60).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const nx=THREE.MathUtils.clamp(camera.position.x+v.x,-7,7),nz=THREE.MathUtils.clamp(camera.position.z+v.z,-5.4,5.4);if(canWalkTo(nx,camera.position.z))camera.position.x=nx;if(canWalkTo(camera.position.x,nz))camera.position.z=nz}}renderPass.camera=camera;ssaoPass.camera=camera;composer.render()}
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(camera.isOrthographicCamera){const halfH=8,aspect=w/h;camera.left=-halfH*aspect;camera.right=halfH*aspect;camera.top=halfH;camera.bottom=-halfH}else camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h)}
-addEventListener('resize',resize);if(!startupFailed)$('#loading').style.display='none';resize();animate();
+addEventListener('resize',resize);const viewportResizeObserver=new ResizeObserver(()=>resize());viewportResizeObserver.observe(host);requestAnimationFrame(resize);if(!startupFailed)$('#loading').style.display='none';resize();animate();
 </script></body></html>
