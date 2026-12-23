@@ -700,9 +700,9 @@ const roomStops={
   ],
   2:[
    {id:'universal',name:'Универсальная комната',x:-6.1,z:-4.2,yaw:0},
-   {id:'technical',name:'Инженерная зона',x:-6.1,z:4.3,yaw:Math.PI},
+   {id:'technical',name:'Инженерная зона',x:-6.1,z:5.25,yaw:Math.PI},
    {id:'sauna',name:'Сауна',x:6.1,z:-4.2,yaw:0},
-   {id:'pool',name:'Бассейн 3 × 5 м',x:6.2,z:4.2,yaw:Math.PI}
+   {id:'pool',name:'Бассейн 3 × 5 м',x:2.55,z:3.65,yaw:Math.PI}
   ]
 };
 function refreshRoomJump(){
@@ -711,15 +711,18 @@ function refreshRoomJump(){
  sel.innerHTML='<option value="">Быстрый переход к комнате…</option>'+stops.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('');
  sel.value='';
 }
-function jumpToRoom(id){
+function applyRoomStop(id){
  const stop=(roomStops[level]||[]).find(s=>s.id===id);if(!stop)return;
- if(mode!=='walk')setMode('walk');
  const base=level===0?0:level===1?3.2:-3.2;
  camera.position.set(stop.x,base+1.68,stop.z);yaw=stop.yaw||0;pitch=0;
  camera.rotation.set(pitch,yaw,0,'YXZ');
  $('#roomJump').value=id;
 }
-function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
+function jumpToRoom(id){
+ if(mode!=='walk')setMode('walk');
+ applyRoomStop(id);
+}
+function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
 function addCustomWall(){
  if(view!=='inside'||!wallGroup){toast('Выбери интерьер и этаж');return}
  const x=THREE.MathUtils.clamp(Math.round(camera.position.x*2)/2,-4.8,4.8);
@@ -736,7 +739,7 @@ function renderLevel(){
  furniture.forEach(o=>o.visible=o.userData.level===level);
  if(view==='inside'){if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}if(indoorEnvironment)scene.environment=indoorEnvironment;buildRoom(level);scene.background.set(0xa6b1b1);scene.fog=new THREE.Fog(0xa6b1b1,30,75);
  const b=level===0?0:level===1?3.2:-3.2;camera.position.set(0,b+1.7,5.1);yaw=0;pitch=0;camera.lookAt(0,b+1.65,0);orbit.target.set(0,b+1.2,0);orbit.radius=14;orbit.theta=.7;orbit.phi=1.13;
- $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];if(mode==='walk')refreshRoomJump();applyLighting();}
+ $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];if(mode==='walk'){refreshRoomJump();const first=(roomStops[level]||[])[0];if(first)applyRoomStop(first.id);}applyLighting();}
  updateInspector(null);render();
 }
 function togglePlan(){
