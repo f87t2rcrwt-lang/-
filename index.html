@@ -391,53 +391,140 @@ function buildRoom(f){
 }
 function facade(){
  windowGroups=[];architecture=[];
- const g=group();facadeGroup=g;const wall=new THREE.MeshStandardMaterial({color:facadeSettings.wall,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.56,metalness:.2}),wood=new THREE.MeshStandardMaterial({color:facadeSettings.wood,roughness:.7}),stone=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.9}),roofMat=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.48,metalness:.25,side:THREE.DoubleSide});
+ const g=group();facadeGroup=g;
+ const wall=new THREE.MeshStandardMaterial({color:facadeSettings.wall,roughness:.84});
+ const dark=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.52,metalness:.22});
+ const wood=new THREE.MeshStandardMaterial({color:facadeSettings.wood,roughness:.72});
+ const stone=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.92});
+ const roofMat=new THREE.MeshStandardMaterial({color:facadeSettings.roof,roughness:.46,metalness:.25,side:THREE.DoubleSide});
  loadPBR(wall,'white_plaster_02',[2.5,1.8]);loadPBR(wood,'oak_veneer_02',[2,1.4]);
  g.userData={wall,dark,wood,stone,roofMat};
- cube(g,wall,[0,1.6,0],[14.5,3.2,11.5]);cube(g,wall,[0,4.85,0],[14.5,3.25,11.5]);cube(g,dark,[0,3.25,0],[14.8,.16,11.8]);cube(g,stone,[0,.42,0],[14.65,.8,11.65]);
- for(let x=-5.1;x<=5.1;x+=3.4){
-  for(const [floor,y,h] of [[0,1.95,1.9],[1,5.1,2.0]]){
-   const id='F_WIN_'+x.toFixed(1)+'_'+floor;
-   const root=new THREE.Group();root.position.set(x,y,5.78);
-   root.userData={editable:true,kind:'window',id,name:'Фасадный оконный блок',category:'Остекление',level:0};
-   g.add(root);architecture.push(root);windowGroups.push(root);
-   const saved=wallOverrides[id];if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false}
-   cube(root,M.glass,[0,0,0],[2.65,h,.05]);
-   for(const xx of [-1.325,1.325])cube(root,dark,[xx,0,.04],[.08,h+.1,.12]);
-   for(const yy of [-h/2,h/2])cube(root,dark,[0,yy,.04],[2.72,.08,.12]);
-   cube(root,dark,[0,0,.04],[.04,h,.12]);
+ const halfW=7.25,halfD=5.75,frontZ=5.86,sideX=7.36,thick=.24;
+ const floorH=3.15,upperBase=3.25;
+ // Floors and roof bearing slab
+ cube(g,stone,[0,-.08,0],[14.72,.22,11.72]);
+ cube(g,dark,[0,3.18,0],[14.82,.18,11.82]);
+ cube(g,dark,[0,6.45,0],[14.82,.18,11.82]);
+ // Front wall with actual openings: lower storey has two windows + front door
+ function frontStorey(base,height,openings){
+  let cursor=-halfW;
+  const addPanel=(left,right,bottom,top)=>{
+   if(right-left<.02||top-bottom<.02)return;
+   cube(g,wall,[(left+right)/2,(bottom+top)/2,frontZ],[right-left,top-bottom,thick]);
+  };
+  for(const op of [...openings].sort((a,b)=>a.x-b.x)){
+   const left=op.x-op.w/2,right=op.x+op.w/2;
+   addPanel(cursor,left,base,base+height);
+   addPanel(left,right,base,op.bottom);
+   addPanel(left,right,op.top,base+height);
+   cursor=right;
   }
+  addPanel(cursor,halfW,base,base+height);
  }
- for(let z of [-3.6,0,3.6]){
-  for(const [floor,y,h] of [[0,1.9,1.45],[1,5.15,1.45]]){
-   const id='F_SIDE_WIN_'+z.toFixed(1)+'_'+floor;
-   const root=new THREE.Group();root.position.set(7.28,y,z);
-   root.userData={editable:true,kind:'window',id,name:'Боковой оконный блок',category:'Остекление',level:0};
-   g.add(root);architecture.push(root);windowGroups.push(root);
-   const saved=wallOverrides[id];if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false}
-   cube(root,M.glass,[0,0,0],[.05,h,2.3]);
-   for(const zz of [-1.15,1.15])cube(root,dark,[.04,0,zz],[.12,h+.08,.08]);
-   for(const yy of [-h/2,h/2])cube(root,dark,[.04,yy,0],[.12,.08,2.38]);
+ const lowerOpenings=[
+  {id:'F_WIN_L',x:-4.65,w:2.9,bottom:1.02,top:2.86},
+  {id:'F_MAIN_DOOR',x:0,w:1.08,bottom:0,top:2.22,door:true},
+  {id:'F_WIN_R',x:4.65,w:2.9,bottom:1.02,top:2.86}
+ ];
+ const upperXs=[-5.15,-1.72,1.72,5.15];
+ const upperOpenings=upperXs.map((x,i)=>({id:'F_UP_WIN_'+i,x,w:2.35,bottom:4.18,top:6.08}));
+ frontStorey(0,floorH,lowerOpenings);
+ frontStorey(upperBase,3.15,upperOpenings);
+ // Rear wall is solid; add recess joints and timber accent panels
+ cube(g,wall,[0,1.575,-halfD],[14.5,3.15,thick]);
+ cube(g,wall,[0,4.825,-halfD],[14.5,3.15,thick]);
+ // Side walls with real window cut-outs on the right elevation
+ cube(g,wall,[-halfW,1.575,0],[thick,3.15,11.5]);
+ cube(g,wall,[-halfW,4.825,0],[thick,3.15,11.5]);
+ function sideStorey(base,height,openings){
+  let cursor=-halfD;
+  const addPanel=(left,right,bottom,top)=>{
+   if(right-left<.02||top-bottom<.02)return;
+   cube(g,wall,[sideX,(bottom+top)/2,(left+right)/2],[thick,top-bottom,right-left]);
+  };
+  for(const op of [...openings].sort((a,b)=>a.z-b.z)){
+   const left=op.z-op.w/2,right=op.z+op.w/2;
+   addPanel(cursor,left,base,base+height);
+   addPanel(left,right,base,op.bottom);
+   addPanel(left,right,op.top,base+height);
+   cursor=right;
   }
+  addPanel(cursor,halfD,base,base+height);
  }
- const woodPanel=cube(g,wood,[-4.9,5,5.86],[3.35,2.85,.09]);woodPanel.userData.kind='facadeWood';
- cube(g,dark,[0,3.65,6.2],[3.8,.18,1.35]);cube(g,dark,[0,2.1,6.75],[.12,3.1,.12]);cube(g,wood,[0,.06,7.4],[9,.12,3.2]);
- for(let x=-4;x<=4;x+=.8)cube(g,dark,[x,.5,9],[.035,.9,.035]);cube(g,dark,[0,.94,9],[8.1,.07,.07]);
- const gableGeometry=(x)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([x,6.48,-5.72,x,6.48,5.72,x,7.52,0],3));geo.computeVertexNormals();return geo};
+ const sideLower=[-3.65,0,3.65].map((z,i)=>({id:'F_SIDE_WIN_'+z.toFixed(1)+'_0',z,w:2.25,bottom:1.18,top:2.7}));
+ const sideUpper=[-3.65,0,3.65].map((z,i)=>({id:'F_SIDE_WIN_'+z.toFixed(1)+'_1',z,w:2.25,bottom:4.48,top:5.98}));
+ sideStorey(0,3.15,sideLower);sideStorey(upperBase,3.15,sideUpper);
+ function registerWindow(id,x,y,z,w,h,name='Фасадный оконный блок',rotation=0){
+  const root=new THREE.Group();root.position.set(x,y,z);root.rotation.y=rotation;
+  root.userData={editable:true,kind:'window',id,name,category:'Остекление',level:0};
+  g.add(root);architecture.push(root);windowGroups.push(root);
+  const saved=wallOverrides[id];
+  if(saved){if(saved.position)root.position.fromArray(saved.position);if(saved.rotation!==undefined)root.rotation.y=saved.rotation;if(saved.scale)root.scale.fromArray(saved.scale);if(saved.hidden)root.visible=false}
+  cube(root,M.glass,[0,0,0],[w,h,.055]);
+  for(const xx of [-w/2,w/2])cube(root,dark,[xx,0,.045],[.07,h+.08,.11]);
+  for(const yy of [-h/2,h/2])cube(root,dark,[0,yy,.045],[w+.08,.07,.11]);
+  cube(root,dark,[0,0,.045],[.035,h,.11]);
+  return root;
+ }
+ // Front windows are centered precisely inside their wall cut-outs
+ for(const op of [...lowerOpenings,...upperOpenings].filter(o=>!o.door)){
+  const y=(op.bottom+op.top)/2;
+  registerWindow(op.id,op.x,y,frontZ,op.w,op.top-op.bottom);
+ }
+ // Side windows rotate their local XY plane into the X-facing wall
+ for(const op of [...sideLower,...sideUpper]){
+  registerWindow(op.id,sideX,(op.bottom+op.top)/2,op.z,op.w,op.top-op.bottom,'Боковой оконный блок',Math.PI/2);
+ }
+ // Main entrance door, editable and pivoted around the left jamb
+ const doorRoot=new THREE.Group();doorRoot.position.set(-.54,1.11,frontZ+.08);
+ doorRoot.userData={editable:true,kind:'door',id:'F_MAIN_DOOR',name:'Входная дверь',category:'Входная группа',level:0};
+ g.add(doorRoot);architecture.push(doorRoot);
+ const doorSaved=wallOverrides.F_MAIN_DOOR;
+ if(doorSaved){if(doorSaved.position)doorRoot.position.fromArray(doorSaved.position);if(doorSaved.rotation!==undefined)doorRoot.rotation.y=doorSaved.rotation;if(doorSaved.scale)doorRoot.scale.fromArray(doorSaved.scale);if(doorSaved.hidden)doorRoot.visible=false}
+ cube(doorRoot,M.darkWood,[.54,0,0],[1.04,2.18,.13]);
+ cube(doorRoot,wood,[.54,.02,.072],[.88,1.96,.025]);
+ cube(doorRoot,dark,[.54,.59,.092],[.7,.74,.025]);
+ cube(doorRoot,M.metal,[.89,-.02,.16],[.035,.16,.035]);
+ // Frame and threshold remain fixed while the leaf rotates
+ cube(g,dark,[-.54,1.11,frontZ+.02],[.08,2.28,.13]);
+ cube(g,dark,[.54,1.11,frontZ+.02],[.08,2.28,.13]);
+ cube(g,dark,[0,2.27,frontZ+.02],[1.16,.08,.13]);
+ cube(g,stone,[0,.035,frontZ+.2],[1.25,.07,.38]);
+ // Timber accent on front facade and around entrance
+ const panel1=cube(g,wood,[-5.65,4.86,5.995],[2.5,2.9,.09]);panel1.userData.kind='facadeWood';
+ const panel2=cube(g,wood,[5.65,4.86,5.995],[2.5,2.9,.09]);panel2.userData.kind='facadeWood';
+ for(let x=-1.55;x<=1.55;x+=.22)cube(g,wood,[x,2.63,6.0],[.12,.72,.07]);
+ // Covered entry canopy and deck
+ cube(g,dark,[0,3.62,6.35],[4.0,.2,1.45]);
+ cube(g,dark,[-1.78,1.82,6.93],[.12,3.4,.12]);cube(g,dark,[1.78,1.82,6.93],[.12,3.4,.12]);
+ cube(g,wood,[0,.06,7.85],[9.5,.12,3.6]);
+ for(let x=-4.15;x<=4.15;x+=.55)cube(g,dark,[x,.48,9.52],[.035,.88,.035]);
+ cube(g,dark,[0,.94,9.52],[8.5,.07,.07]);
+ // Modern gable roof, slopes to both eaves (no flat roof)
+ const gableGeometry=(x)=>{
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([x,6.48,-5.72,x,6.48,5.72,x,7.52,0],3));
+  geometry.computeVertexNormals();return geometry;
+ };
  geo(g,gableGeometry(-7.27),wall,[0,0,0]);geo(g,gableGeometry(7.27),wall,[0,0,0]);
  const roofGeometry=new THREE.BufferGeometry();
  roofGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
-  -7.55,6.62,5.86, 7.55,6.62,5.86, 7.55,7.58,0,
-  -7.55,6.62,5.86, 7.55,7.58,0, -7.55,7.58,0,
-  -7.55,6.62,-5.86, 7.55,7.58,0, 7.55,6.62,-5.86,
-  -7.55,6.62,-5.86, -7.55,7.58,0, 7.55,7.58,0
- ],3));roofGeometry.computeVertexNormals();
+  -7.55,6.62,5.86,7.55,6.62,5.86,7.55,7.58,0,
+  -7.55,6.62,5.86,7.55,7.58,0,-7.55,7.58,0,
+  -7.55,6.62,-5.86,7.55,7.58,0,7.55,6.62,-5.86,
+  -7.55,6.62,-5.86,-7.55,7.58,0,7.55,7.58,0
+ ],3));
+ roofGeometry.computeVertexNormals();
  const roof=geo(g,roofGeometry,roofMat,[0,0,0]);roof.userData.kind='roof';
- cube(g,dark,[0,6.62,5.88],[15.2,.12,.16]);cube(g,dark,[0,6.62,-5.88],[15.2,.12,.16]);
- cube(g,dark,[0,7.58,0],[15.2,.12,.12]);
- const lawn=new THREE.MeshStandardMaterial({color:0x67745e,roughness:1}),paver=new THREE.MeshStandardMaterial({color:0x9b9b91,roughness:.9});cube(g,lawn,[0,-.23,-4],[42,.2,34]);cube(g,paver,[0,-.08,13],[9,.14,8]);
- for(let x of [-12,12])for(let z of [-9,-3,3,10]){geo(g,new THREE.CylinderGeometry(.18,.28,2.8,12),M.darkWood,[x,1.3,z]);geo(g,new THREE.ConeGeometry(1.7,4.8,9),M.leaf,[x,4.2,z])}
- for(let x of [-5,0,5]){const l=new THREE.PointLight(0xffd9ab,25,8,2);l.position.set(x,2.8,6.2);g.add(l)}
+ cube(g,dark,[0,6.62,5.88],[15.2,.12,.16]);cube(g,dark,[0,6.62,-5.88],[15.2,.12,.16]);cube(g,dark,[0,7.58,0],[15.2,.12,.12]);
+ // Landscaping and path
+ const lawn=new THREE.MeshStandardMaterial({color:0x67745e,roughness:1}),paver=new THREE.MeshStandardMaterial({color:0x9b9b91,roughness:.9});
+ cube(g,lawn,[0,-.23,-4],[42,.2,34]);cube(g,paver,[0,-.08,14],[9.5,.14,9]);
+ for(let x of [-12,12])for(let z of [-9,-3,3,10]){
+  geo(g,new THREE.CylinderGeometry(.18,.28,2.8,12),M.darkWood,[x,1.3,z]);
+  geo(g,new THREE.ConeGeometry(1.7,4.8,9),M.leaf,[x,4.2,z]);
+ }
+ for(let x of [-5,0,5]){const l=new THREE.PointLight(0xffd9ab,25,8,2);l.position.set(x,2.8,6.4);g.add(l)}
  return g;
 }
 function updateInspector(o){selected=o;$('#inspectorEmpty').hidden=!!o;$('#selectedInfo').hidden=!o;if(!o)return;$('#selectedTitle').textContent=o.userData.name;$('#selectedType').textContent=o.userData.category+' · '+['1 этаж','2 этаж','Подвал'][o.userData.level];$('#objectColor').value=o.userData.customColor||'#9b8064';$('#objectScale').value=o.scale.x;$('#objectScaleX').value=o.scale.x;$('#objectScaleY').value=o.scale.y;$('#objectScaleZ').value=o.scale.z;$('#objectRotation').value=o.rotation.y;$('#objectX').value=o.position.x;$('#objectY').value=o.position.y;$('#objectZ').value=o.position.z}
