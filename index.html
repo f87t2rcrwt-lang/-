@@ -65,6 +65,9 @@
  <div class="section"><h3>Расстановка</h3><button class="action" id="importModelBtn">＋ Импортировать свою 3D-модель (.GLB)</button><button class="action" id="addWallBtn">＋ Добавить перегородку с дверным проёмом</button><button class="action" id="resetLayout">↺ Исходная мебель</button><button class="action" id="clearFurniture">Очистить этот этаж</button></div>
 </aside>
 <main id="viewport"><div id="canvasHost"></div><div id="sceneLabel">ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ</div>
+ <select id="roomJump" aria-label="Перейти к комнате" hidden style="position:absolute;z-index:4;right:12px;top:12px;max-width:min(48vw,220px);padding:10px 12px;border:1px solid #ffffff45;border-radius:10px;background:#14202be8;color:#fff;font-size:12px;box-shadow:0 6px 22px #0004">
+  <option value="">Перейти к комнате…</option>
+ </select>
  <div id="mobilePad"><button data-move="forward" style="grid-column:2;grid-row:1">↑</button><button data-move="left" style="grid-column:1;grid-row:2">←</button><button data-move="back" style="grid-column:2;grid-row:2">↓</button><button data-move="right" style="grid-column:3;grid-row:2">→</button></div>
  <div id="mobileHint">В прогулке: свайп — осмотр · стрелки — движение</div>
  <div id="modebar"><button class="mode active" data-mode="edit">✦ Дизайн</button><button class="mode" data-mode="walk">▶ Прогулка</button></div><div id="toast"></div>
@@ -357,10 +360,10 @@ async function addCustomGLB(blob,opts={}){
 const realisticAssets={
   // CC0 GLB furniture with embedded PBR textures. Sources: ASSET-SOURCES.md.
   sofa:{url:'https://cdn.mint.gg/owned-artifacts/f1f7c923436819e6b5b1126294127dc9a7738f69599c15080b4e4c28db3a6277',axis:'x',target:2.25},
-  armchair:{url:'https://cdn.mint.gg/owned-artifacts/5833f4b6021f780e018a44eeb9d835330bdb0bcbba3432cf1b1750e9f37551df',axis:'x',target:1.02},
-  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'z',target:2.0},
+  armchair:{url:'https://cdn.mint.gg/owned-artifacts/5833f4b6021f780e018a44eeb9d835330bdb0bcbba3432cf1b1750e9f37551df',axis:'y',target:.9},
+  bed:{url:'https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98',axis:'z',target:1.9},
   desk:{url:'https://cdn.mint.gg/owned-artifacts/9bb844a2f150c19fcf45c078df15cde55d60129d944eb562985481d6168b0928',axis:'x',target:1.65},
-  dining:{url:'https://cdn.mint.gg/owned-artifacts/3544d3fc20dbc9f1b8d5ac12a1d37a9ea9c408cf86e218cfeed1073ef5542b67',axis:'x',target:2.0},
+  dining:{url:'https://cdn.mint.gg/owned-artifacts/3544d3fc20dbc9f1b8d5ac12a1d37a9ea9c408cf86e218cfeed1073ef5542b67',axis:'x',target:1.65},
   chair:{url:'https://mint.gg/examples/library-imports/leather-dining-chair.glb',axis:'y',target:.96},
   wardrobe:{url:'https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55',axis:'y',target:2.0},
   shelf:{url:'https://cdn.mint.gg/owned-artifacts/11333212a8cabe9bd1c0249d6a2780733c432ae72b73a4c4e452a8a45c2ae1f9',axis:'y',target:1.9},
@@ -680,7 +683,43 @@ function ray(ev,objectsToTest){const r=host.getBoundingClientRect();pointer.set(
 function pick(ev){const hits=ray(ev,[...furniture.filter(o=>o.visible&&o.userData.level===level),...architecture.filter(o=>o.visible)]);if(!hits.length)return null;let o=hits[0].object;while(o&&!o.userData.editable)o=o.parent;return o||null}
 function planePoint(ev,yOverride=null){const r=host.getBoundingClientRect();pointer.set((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);const y=yOverride??((level===0?0:level===1?3.2:-3.2)-.03);const p=new THREE.Plane(new THREE.Vector3(0,1,0),-y);return raycaster.ray.intersectPlane(p,hitPoint)?hitPoint.clone():null}
 function orbitCamera(){const t=orbit.target,r=orbit.radius,p=orbit.phi,a=orbit.theta;camera.position.set(t.x+r*Math.sin(p)*Math.sin(a),t.y+r*Math.cos(p),t.z+r*Math.sin(p)*Math.cos(a));camera.lookAt(t)}
-function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);if(!isTouch)toast('Кликни в сцену для захвата мыши · Esc — выход')}else{document.exitPointerLock?.();toast('Редактор: выбирай и перетаскивай мебель')}}
+const roomStops={
+  0:[
+   {id:'entry',name:'Прихожая / вход',x:0,z:4.7,yaw:0},
+   {id:'living',name:'Гостиная',x:.1,z:-.5,yaw:0},
+   {id:'kitchen',name:'Кухня и столовая',x:-.2,z:2.55,yaw:0},
+   {id:'motherOffice',name:'Кабинет мамы',x:-6.2,z:2.2,yaw:0},
+   {id:'motherSuite',name:'Спальня мамы',x:-6.2,z:-4.3,yaw:0},
+   {id:'guest',name:'Гостевая',x:6.4,z:1.8,yaw:Math.PI}
+  ],
+  1:[
+   {id:'myOffice',name:'Твой кабинет',x:-6.1,z:-4.1,yaw:0},
+   {id:'myBedroom',name:'Твоя спальня',x:-6.2,z:4.3,yaw:Math.PI},
+   {id:'brother',name:'Комната брата',x:6.4,z:-4.3,yaw:0},
+   {id:'privateSuite',name:'Личная зона и санузел',x:6.3,z:4.2,yaw:Math.PI}
+  ],
+  2:[
+   {id:'universal',name:'Универсальная комната',x:-6.1,z:-4.2,yaw:0},
+   {id:'technical',name:'Инженерная зона',x:-6.1,z:4.3,yaw:Math.PI},
+   {id:'sauna',name:'Сауна',x:6.1,z:-4.2,yaw:0},
+   {id:'pool',name:'Бассейн 3 × 5 м',x:6.2,z:4.2,yaw:Math.PI}
+  ]
+};
+function refreshRoomJump(){
+ const sel=$('#roomJump');if(!sel)return;
+ const stops=roomStops[level]||[];
+ sel.innerHTML='<option value="">Быстрый переход к комнате…</option>'+stops.map(s=>'<option value="'+s.id+'">'+s.name+'</option>').join('');
+ sel.value='';
+}
+function jumpToRoom(id){
+ const stop=(roomStops[level]||[]).find(s=>s.id===id);if(!stop)return;
+ if(mode!=='walk')setMode('walk');
+ const base=level===0?0:level===1?3.2:-3.2;
+ camera.position.set(stop.x,base+1.68,stop.z);yaw=stop.yaw||0;pitch=0;
+ camera.rotation.set(pitch,yaw,0,'YXZ');
+ $('#roomJump').value=id;
+}
+function setMode(m){if(m==='walk'&&view==='outside'){toast('Для фасада используй вращение сцены; прогулка доступна внутри дома');return}if(m==='walk'&&planView)togglePlan();mode=m;if(ceilingGroup)ceilingGroup.visible=m==='walk';$('#roomJump').hidden=m!=='walk';$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='walk'){updateInspector(null);refreshRoomJump();if(!isTouch)toast('WASD — движение · мышь — обзор · Esc — курсор');}else{document.exitPointerLock?.();$('#roomJump').hidden=true;toast('Редактор: выбирай и перетаскивай мебель')}}
 function addCustomWall(){
  if(view!=='inside'||!wallGroup){toast('Выбери интерьер и этаж');return}
  const x=THREE.MathUtils.clamp(Math.round(camera.position.x*2)/2,-4.8,4.8);
@@ -697,7 +736,7 @@ function renderLevel(){
  furniture.forEach(o=>o.visible=o.userData.level===level);
  if(view==='inside'){if(facadeGroup){removeGroup(facadeGroup);facadeGroup=null}if(indoorEnvironment)scene.environment=indoorEnvironment;buildRoom(level);scene.background.set(0xa6b1b1);scene.fog=new THREE.Fog(0xa6b1b1,30,75);
  const b=level===0?0:level===1?3.2:-3.2;camera.position.set(0,b+1.7,5.1);yaw=0;pitch=0;camera.lookAt(0,b+1.65,0);orbit.target.set(0,b+1.2,0);orbit.radius=14;orbit.theta=.7;orbit.phi=1.13;
- $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];applyLighting();}
+ $('#sceneLabel').textContent=['ИНТЕРЬЕР · ПЕРВЫЙ ЭТАЖ','ИНТЕРЬЕР · ВТОРОЙ ЭТАЖ','ПОДВАЛ · ЛИЧНАЯ И ТЕХНИЧЕСКАЯ ЗОНА'][level];if(mode==='walk')refreshRoomJump();applyLighting();}
  updateInspector(null);render();
 }
 function togglePlan(){
@@ -815,7 +854,7 @@ $('#importFile').onchange=async e=>{
  e.target.value='';
 };
 $('#undoBtn').onclick=()=>moveHistory(-1);$('#redoBtn').onclick=()=>moveHistory(1);
-$('#planBtn').onclick=togglePlan;
+$('#planBtn').onclick=togglePlan;$('#roomJump').onchange=e=>jumpToRoom(e.target.value);
 $('#openLeft').onclick=()=>$('#left').classList.toggle('open');$('#openRight').onclick=()=>$('#right').classList.toggle('open');
 async function restore(){try{
  const d=JSON.parse(localStorage.getItem('dreamHouseStudio')||'null');
